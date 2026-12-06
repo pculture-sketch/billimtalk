@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>빌림톡 프로토타입 (가상 데이터)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#005EB8;--blue2:#266DBC;--blue3:#3C7FCA;--sky:#2593E3;--navy:#0B3C7D;--line:#ddd;--line2:#ebebeb;--bg:#f4f6f9;--txt:#222;--sub:#747474;--red:#D6323A;--orange:#E07B00;--green:#1E8E5A;--teal:#12A5B5}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans KR","Noto Sans","Malgun Gothic",sans-serif;color:var(--txt);background:var(--bg);font-size:14px;line-height:1.5}
+button,input,select,textarea{font-family:inherit;font-size:inherit}
+.top{background:var(--blue);color:#fff}
+.top-in{max-width:1480px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{font-size:18px;font-weight:700;display:flex;align-items:center;gap:10px}
+.brand small{font-weight:400;font-size:14px;opacity:.9;border-left:1px solid rgba(255,255,255,.6);padding-left:10px}
+.mark{display:inline-flex;gap:2px;align-items:flex-end;height:18px}.mark i{width:3px;background:#fff;height:100%}
+.fake{background:var(--teal);border-radius:12px;padding:2px 10px;font-size:12px;font-weight:500}
+.clock{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:13px;flex-wrap:wrap}
+.clock b{font-weight:500;margin-right:4px}
+.clock button{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:3px;padding:3px 9px;cursor:pointer}
+.clock button:hover{background:rgba(255,255,255,.28)}
+.clock .me{background:rgba(255,255,255,.14);border-radius:12px;padding:2px 10px;margin-left:8px}
+.login{max-width:980px;margin:24px auto;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,1fr);gap:16px;align-items:start}
+.login .card .body{padding:18px 20px}
+.login h2{margin:0 0 4px}
+.err{color:#A3232A;background:#FFF2F2;border:1px solid #EDB0B3;border-radius:3px;padding:8px 10px;font-size:13px;margin-bottom:10px}
+.mail{border:1px dashed #A9CBEA;background:#FAFCFF;border-radius:4px;padding:12px 14px;font-size:13px}
+.mail .hd{color:var(--sub);font-size:12px;margin-bottom:8px;line-height:1.6}
+.mail .code{font-size:26px;letter-spacing:6px;font-weight:700;color:var(--navy);margin:6px 0}
+.inline{display:flex;gap:8px;align-items:center}.inline input{flex:1;border:1px solid #c8c8c8;border-radius:3px;padding:9px 10px;font-size:15px}
+@media(max-width:980px){.login{grid-template-columns:1fr}}
+.nav{background:#fff;border-bottom:1px solid var(--line)}
+.nav-in{max-width:1480px;margin:0 auto;padding:0 20px;display:flex;align-items:flex-end;gap:4px;flex-wrap:wrap}
+.nav .grp{font-size:12px;color:var(--sub);padding:0 6px 13px 14px}
+.nav .grp:first-child{padding-left:0}
+.tab{background:none;border:0;border-bottom:3px solid transparent;padding:13px 14px 10px;cursor:pointer;color:#555;font-weight:500}
+.tab:hover{color:var(--blue)}
+.tab.on{color:var(--blue);border-bottom-color:var(--blue);font-weight:700}
+.sep{width:1px;height:20px;background:var(--line);margin:0 8px 12px}
+main{max-width:1480px;margin:0 auto;padding:20px}
+h2{font-size:18px;margin:0 0 4px}h2 span{color:var(--blue)}
+.desc{color:var(--sub);margin:0 0 16px;font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:16px}
+.kpi{background:#fff;border:1px solid var(--line);border-top:3px solid var(--blue);border-radius:4px;padding:14px 16px;cursor:pointer;text-align:left}
+.kpi:hover{box-shadow:0 2px 8px rgba(0,94,184,.15)}
+.kpi.on{background:#EEF5FC;border-color:var(--blue)}
+.kpi .n{font-size:28px;font-weight:700;color:var(--blue);line-height:1.2}
+.kpi .l{color:#555;font-size:13px}
+.kpi.warn{border-top-color:var(--red)}.kpi.warn .n{color:var(--red)}
+.kpi.amber{border-top-color:var(--orange)}.kpi.amber .n{color:var(--orange)}
+td:first-child{white-space:nowrap}
+.cols{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(300px,1fr);gap:16px;align-items:start}
+.card{background:#fff;border:1px solid var(--line);border-radius:4px;margin-bottom:16px}
+.card>h3{margin:0;padding:12px 16px;font-size:15px;border-bottom:1px solid var(--line2);display:flex;align-items:center;gap:8px}
+.card>h3 .cnt{color:var(--blue)}
+.card>h3 .right{margin-left:auto;font-weight:400;font-size:12px;color:var(--sub)}
+.card .body{padding:14px 16px}
+table{width:100%;border-collapse:collapse}
+th{background:#F3F7FB;color:#333;font-weight:500;font-size:13px;text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--line2);vertical-align:top;font-size:13px}
+tr:last-child td{border-bottom:0}
+tr.hot td{background:#FFF5F5}
+.scroll{overflow-x:auto}
+.badge{display:inline-block;border-radius:3px;padding:1px 8px;font-size:12px;font-weight:500;white-space:nowrap;border:1px solid}
+.b-req{color:var(--orange);border-color:#F3C891;background:#FFF8EE}
+.b-ok{color:var(--blue);border-color:#A9CBEA;background:#EEF5FC}
+.b-out{color:var(--green);border-color:#A5D8BF;background:#EEF9F3}
+.b-done{color:#666;border-color:#ccc;background:#f5f5f5}
+.b-no{color:var(--red);border-color:#EDB0B3;background:#FFF2F2}
+.flag{color:var(--red);font-weight:700;font-size:12px}
+.b-wait{color:#6B4FA0;border-color:#CDBDE6;background:#F6F2FC}.wait-t{color:#6B4FA0;font-size:11px;font-weight:500}
+.btn.purple{background:#6B4FA0;border-color:#6B4FA0}.btn.purple:hover{background:#523A80}
+.dupbox{border:1px solid #F3C891;background:#FFF8EE;color:#7A4A00;border-radius:3px;padding:10px 12px;margin-bottom:12px;font-size:13px}.dupbox ul{margin:4px 0 0;padding-left:18px}.dupbox li{margin-bottom:4px}
+.note{color:var(--sub);font-size:12px}
+.fix{display:inline-block;margin-left:6px;color:var(--orange);border:1px solid #F3C891;background:#FFF8EE;border-radius:3px;padding:0 6px;font-size:11px;white-space:nowrap}
+.st{display:inline-block;border-radius:3px;padding:1px 8px;font-size:12px;font-weight:500;white-space:nowrap;border:1px solid}
+.st.ok{color:var(--green);border-color:#A5D8BF;background:#EEF9F3}.st.warn{color:var(--orange);border-color:#F3C891;background:#FFF8EE}.st.bad{color:var(--red);border-color:#EDB0B3;background:#FFF2F2}.st.na{color:#666;border-color:#ccc;background:#f5f5f5}
+.row3{display:grid;grid-template-columns:1fr 2fr 1fr;gap:10px}
+.btn{border:1px solid var(--blue);background:var(--blue);color:#fff;border-radius:3px;padding:5px 12px;cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover{background:var(--navy)}
+.btn.line{background:#fff;color:var(--blue)}.btn.line:hover{background:#EEF5FC}
+.btn.gray{background:#fff;color:#555;border-color:#bbb}.btn.gray:hover{background:#f3f3f3}
+.btn.red{background:#fff;color:var(--red);border-color:var(--red)}
+.btn.big{padding:10px 20px;font-size:15px}
+.btn.sm{padding:3px 8px;font-size:12px}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;border-radius:16px;padding:4px 12px;cursor:pointer;color:#555;font-size:13px}
+.chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+label.f{display:block;font-size:13px;color:#444;font-weight:500;margin-bottom:10px}
+label.f input,label.f select,label.f textarea{display:block;width:100%;margin-top:4px;border:1px solid #c8c8c8;border-radius:3px;padding:8px 10px;background:#fff}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--sky);outline-offset:-1px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.items{max-height:430px;overflow:auto;border-top:1px solid var(--line2)}
+.item{display:flex;align-items:center;gap:10px;padding:8px 16px;border-bottom:1px solid var(--line2)}
+.item .nm{flex:1;min-width:0}.item .cat{font-size:11px;color:var(--sub);margin-right:6px}
+.item .left{font-size:13px;width:92px;text-align:right}
+.item .left b{color:var(--blue)}.item.zero .left b{color:var(--red)}.item.zero .nm{color:#999}
+.step{display:flex;align-items:center;gap:4px}
+.step button{width:26px;height:26px;border:1px solid #bbb;background:#fff;border-radius:3px;cursor:pointer;font-weight:700;color:#444}
+.step button:disabled{opacity:.35;cursor:default}
+.step span{width:24px;text-align:center;font-weight:700}
+.viol{border:1px solid #EDB0B3;background:#FFF2F2;color:#A3232A;border-radius:3px;padding:10px 12px;margin-bottom:12px;font-size:13px}
+.viol ul{margin:4px 0 0;padding-left:18px}
+.info{border:1px solid #A9CBEA;background:#EEF5FC;color:#0B3C7D;border-radius:3px;padding:12px 14px;margin-bottom:12px}
+.rules{margin:0;padding-left:18px;color:#444;font-size:13px}
+.steps{display:flex;margin:6px 0 16px}
+.steps div{flex:1;text-align:center;padding:9px 4px;background:#f0f0f0;color:#888;font-size:13px;font-weight:500;border-right:2px solid #fff}
+.steps div.did{background:#D5E6F6;color:var(--navy)}.steps div.now{background:var(--blue);color:#fff}
+.steps div.rej{background:var(--red);color:#fff}
+dl.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;margin:0}
+dl.kv dt{color:var(--sub)}dl.kv dd{margin:0}
+.empty{padding:28px;text-align:center;color:var(--sub)}
+.q{border:1px solid var(--line2);border-radius:3px;padding:10px 12px;margin-bottom:10px}
+.q .qq{font-weight:500}.q textarea{width:100%;margin:8px 0 6px;border:1px solid #c8c8c8;border-radius:3px;padding:6px 8px;min-height:54px}
+.q .ans{background:#F3F7FB;border-radius:3px;padding:6px 10px;margin-top:6px}
+textarea.dm{width:100%;min-height:120px;border:1px solid #c8c8c8;border-radius:3px;padding:8px 10px;margin-bottom:8px}
+.fab{position:fixed;right:24px;bottom:24px;background:var(--blue);color:#fff;border:0;border-radius:28px;padding:12px 20px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:20}
+.chat{position:fixed;right:24px;bottom:24px;width:370px;max-width:calc(100vw - 32px);height:540px;max-height:calc(100vh - 48px);background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 28px rgba(0,0,0,.25);display:flex;flex-direction:column;z-index:21}
+.chat header{background:var(--blue);color:#fff;padding:11px 14px;font-weight:700;border-radius:6px 6px 0 0;display:flex;align-items:center}
+.chat header small{font-weight:400;opacity:.85;margin-left:8px;font-size:12px}
+.chat header button{margin-left:auto;background:none;border:0;color:#fff;font-size:18px;cursor:pointer}
+.msgs{flex:1;overflow:auto;padding:12px;background:#F7F9FB}
+.m{max-width:86%;margin-bottom:10px;padding:8px 11px;border-radius:10px;font-size:13px;white-space:pre-line}
+.m.u{margin-left:auto;background:var(--blue);color:#fff;border-bottom-right-radius:2px}
+.m.b{background:#fff;border:1px solid var(--line);border-bottom-left-radius:2px}
+.m .src{display:block;margin-top:5px;font-size:11px;color:var(--sub)}
+.m .src.h{color:var(--red);font-weight:500}
+.sugg{padding:8px 10px;display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid var(--line2)}
+.sugg button{border:1px solid #A9CBEA;background:#EEF5FC;color:var(--navy);border-radius:14px;padding:3px 10px;font-size:12px;cursor:pointer}
+.chat form{display:flex;border-top:1px solid var(--line)}
+.chat form input{flex:1;border:0;padding:12px}.chat form button{border:0;background:var(--blue);color:#fff;padding:0 16px;font-weight:700;cursor:pointer}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:30;padding:16px}
+.modal{background:#fff;border-radius:6px;width:520px;max-width:100%;max-height:92vh;overflow:auto}
+.modal h3{margin:0;padding:14px 18px;background:var(--blue);color:#fff;font-size:16px;border-radius:6px 6px 0 0}
+.modal .body{padding:16px 18px}.modal .foot{padding:12px 18px;border-top:1px solid var(--line2);display:flex;justify-content:flex-end;gap:8px}
+.toast{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:4px;z-index:40;font-size:13px;max-width:90vw}
+.radio{display:flex;gap:16px;margin:6px 0 12px}
+.subtabs{display:flex;gap:6px;margin-bottom:12px}
+@media(max-width:980px){.kpis{grid-template-columns:repeat(2,1fr)}.cols{grid-template-columns:1fr}.clock{margin-left:0}}
+</style>
+</head>
+<body>
+<div class="top"><div class="top-in">
+  <div class="brand"><span class="mark"><i></i><i></i><i></i><i></i><i></i></span>빌림톡<small>서울시립대학교 학생복지위원회 물품 대여</small></div>
+  <span class="fake">가상 데이터 시연</span>
+  <div class="clock" id="clock"></div>
+</div></div>
+<div class="nav"><div class="nav-in" id="nav"></div></div>
+<main id="main"></main>
+<div id="chatbox"></div>
+<div id="modal"></div>
+<div id="toast"></div>
+
+<script>
+/* ===== 물품 목록: 학생복지위원회_대여물품_목록.xlsx (89종, '다수'는 수량 관리 안 함) ===== */
+const RAW = {
+"피크닉":"폴라로이드 카메라:3,삼각대:2,은박 돗자리:3,피크닉 매트:3,피크닉 테이블:13,피크닉 무드등:5,담요:12,휴대용 선풍기:3,할리갈리:1,달무티:1,다빈치코드:1,심쿵불독룰렛:1,샤보타지:1,우노:1,악어게임:1,젠가:1,스플렌더:1,체스:1,바둑:1,텀블링몽키:1,루미큐브:3,다트핀:7,딱밤 기계:3,단체줄넘기:2",
+"행사":"듀라테이블(대):8,듀라테이블(소):7,식탁보:4,접이식 의자:13,쇼핑카트:1,구루마:3,접이식 쇼핑카트(바구니):2,리드선:8,캐노피:2,각종 선 (HDMI선 등):다수,앰프:5,유선마이크:10,마이크 연결선:10,무선마이크:3,블루투스 마이크:2,블루투스 스피커:2,빔프로젝터:1,빔프로젝터 스크린:1,확성기:1,뽑기통:1,레크레이션 주사위:2,풍선 손펌프:4,꼬마전구:3",
+"스포츠":"탁구채:14,탁구공:다수,배드민턴채:10,셔틀콕:13,글러브:3,야구공:4,테니스공:13,축구공:5,농구공:5,배구공:1,휴대용 볼펌프:4,스탑워치:1,자전거용품:다수,공기주입기:1,팀조끼:10",
+"생활":"우산:15,보조배터리:10,C to 8핀 충전선:4,C to C타입 충전선:5,USB-C타입 충전선:17,USB-마이크로5핀 충전선:30,충전기 헤드:10,LG 노트북 충전기:1,5to8핀 변환잭:9,멀티탭:5,계산기:1,공학용 계산기:5,유선키보드:1,유선마우스:1,블루투스 키보드:2,블루투스 마우스:2,소음방지 헤드셋:1,독서대:11,알코올 소독제:3,빗자루:1,쓰레받기:1,헤어드라이기:2,고데기:2,공구:다수,전동드릴:2,줄자:1,접이식 미니 사다리:1"
+};
+function defaultItems() { const r = []; for (const cat in RAW) RAW[cat].split(",").forEach(s => { const i = s.lastIndexOf(":"); const q = s.slice(i + 1); r.push({ cat, name: s.slice(0, i), qty: q === "다수" ? null : +q, repair: 0, repairMemo: "" }); }); return r; }
+let ITEMS = [], ITEM = {};   // S.items를 가리킴(물품 관리 탭에서 추가·수정·삭제)
+function syncItems() { S.items.forEach(i => { if (i.repair == null) i.repair = 0; if (i.repairMemo == null) i.repairMemo = ""; }); ITEMS = S.items; ITEM = Object.fromEntries(ITEMS.map(i => [i.name, i])); }
+const usable = it => it.qty == null ? null : Math.max(0, it.qty - (it.repair || 0));   // 수리 중을 뺀, 빌려 줄 수 있는 개수
+const itemStatus = it => it.qty == null ? '<span class="st na">다수</span>' : !it.repair ? '<span class="st ok">정상</span>' : it.repair >= it.qty ? '<span class="st bad">전체 수리 중</span>' : '<span class="st warn">수리 중 ' + it.repair + '개</span>';
+const CATS = ["전체", "피크닉", "행사", "스포츠", "생활"];
+
+/* ===== 날짜 도구 ===== */
+const WD = "일월화수목금토";
+const d0 = t => { const x = new Date(t); x.setHours(0, 0, 0, 0); return x.getTime(); };
+const addDays = (t, n) => { const x = new Date(t); x.setDate(x.getDate() + n); return x.getTime(); };
+const isWk = t => { const w = new Date(t).getDay(); return w >= 1 && w <= 5; };
+const at = (t, h, m = 0) => { const x = new Date(d0(t)); x.setHours(h, m); return x.getTime(); };
+function officeShift(t, n) { let x = d0(t), s = n < 0 ? -1 : 1, k = Math.abs(n); while (k > 0) { x = addDays(x, s); if (isWk(x)) k--; } return x; }
+const p2 = n => String(n).padStart(2, "0");
+const ymd = t => { const d = new Date(t); return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); };
+const md = t => { const d = new Date(t); return (d.getMonth() + 1) + "/" + d.getDate() + "(" + WD[d.getDay()] + ")"; };
+const hm = t => { const d = new Date(t); return p2(d.getHours()) + ":" + p2(d.getMinutes()); };
+const mdhm = t => t ? md(t) + " " + hm(t) : "";
+const fromYmd = (s, h = 0) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d, h, 0).getTime(); };
+const eun = w => { const c = w.charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? "은" : "는"; };
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+/* ===== 상태(장부) ===== */
+const KEY = "billimtalk-proto-v1";
+let S;            // 저장되는 것: 시연 시각, 대여 기록, 문의, 규칙
+const U = { tab: "board", filter: "all", cat: "전체", search: "", cart: {}, form: {}, viol: [], sel: null, ledger: "loans", chatOpen: false, chat: [], modal: null, icat: "전체", isearch: "", iform: {}, editId: null, dups: [], wantWait: false };
+
+function defaultRules() {
+  return { minDays: 1, maxDays: 30, hours: [[11, 15], [17, 18]], deadlineHour: 12, autoOn: false, autoCats: ["생활"], fee: 1000,
+    orgs: ["한빛 봉사동아리", "총학생회 문화국", "경영학부 학생회", "사진동아리 셔터", "풍물패 얼쑤", "도시공학과 학생회"],
+    mailDomain: "uos.ac.kr", staff: ["bokji.staff@uos.ac.kr"], loginDays: 30 };
+}
+function seed() {
+  let now = Date.now();
+  let base = isWk(now) ? d0(now) : officeShift(now, 1);
+  now = at(base, 11, 30);
+  const o = n => officeShift(base, n);
+  const mk = (n, c) => "R-" + p2(new Date(c).getMonth() + 1) + p2(new Date(c).getDate()) + "-" + p2(n);
+  const L = (n, org, name, phone, items, pickup, due, status, created, extra) => Object.assign({ id: mk(n, created), org, name, phone, items, pickup, due, status, created, source: "웹", deadline: 0, outAt: 0, returnedAt: 0, cond: "", memo: "", photoOut: false, photoIn: false, reason: "", lateDays: 0, lateFee: 0 }, extra || {});
+  S = { now, seq: 8, qseq: 2, rules: defaultRules(), items: defaultItems(), loans: [
+    L(1, "한빛 봉사동아리", "김가상", "010-0000-0001", [{ name: "접이식 의자", qty: 6 }, { name: "듀라테이블(대)", qty: 2 }], at(base, 13), at(o(1), 13), "확정", at(o(-2), 14, 20)),
+    L(2, "총학생회 문화국", "이가상", "010-0000-0002", [{ name: "앰프", qty: 1 }, { name: "유선마이크", qty: 2 }, { name: "마이크 연결선", qty: 2 }], at(o(-1), 11), at(base, 12), "대여 중", at(o(-3), 17, 5), { outAt: at(o(-1), 11, 12), photoOut: true }),
+    L(3, "경영학부 학생회", "박가상", "010-0000-0003", [{ name: "캐노피", qty: 1 }, { name: "구루마", qty: 1 }], at(o(-3), 11), at(o(-2), 14), "대여 중", at(o(-5), 12, 40), { outAt: at(o(-3), 11, 25) }),
+    L(4, "사진동아리 셔터", "최가상", "010-0000-0004", [{ name: "빔프로젝터", qty: 1 }, { name: "빔프로젝터 스크린", qty: 1 }], at(o(4), 11), at(o(5), 11), "신청됨", at(o(-1), 16, 10)),
+    L(5, "새벽러닝 모임", "정가상", "010-0000-0005", [{ name: "팀조끼", qty: 10 }, { name: "스탑워치", qty: 1 }], at(o(2), 17), at(o(3), 17), "신청됨", at(base, 9, 10)),
+    L(6, "풍물패 얼쑤", "한가상", "010-0000-0006", [{ name: "피크닉 테이블", qty: 4 }], at(o(-2), 12), at(o(-1), 12), "반납 완료", at(o(-4), 13), { outAt: at(o(-2), 12, 8), returnedAt: at(o(-1), 11, 40), cond: "정상" }),
+    L(7, "경영학부 학생회", "박가상", "010-0000-0003", [{ name: "빔프로젝터", qty: 1 }], at(o(4), 13), at(o(5), 13), "대기", at(base, 10, 5), { memo: "대기 신청" })
+  ], inquiries: [
+    { id: "Q-01", q: "행사가 3일인데 3일 내내 빌려도 되나요?", askedAt: at(base, 9, 40), deadline: at(o(1), 12), answer: "", answeredAt: 0 }
+  ] };
+  S.items.find(i => i.name === "고데기").repair = 1; S.items.find(i => i.name === "고데기").repairMemo = "전원 불량(가상)";
+  syncItems();
+  const EM = ["kim.gasang", "lee.gasang", "park.gasang", "choi.gasang", "jung.gasang", "han.gasang", "park.gasang"];
+  S.loans.forEach((l, k) => { l.deadline = deadlineFor(l.created, l.pickup); l.email = EM[k] + "@uos.ac.kr"; });
+  save();
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.loans && s.rules) { S = s; S.rules = Object.assign(defaultRules(), S.rules); if (!S.items) S.items = defaultItems(); syncItems(); return; } } catch (e) {} seed(); }
+
+/* ===== 규칙·계산 (AI가 아니라 정해진 식) ===== */
+const ACTIVE = ["신청됨", "확정", "대여 중"];
+const inHours = t => { const d = new Date(t), m = d.getHours() * 60 + d.getMinutes(); return isWk(t) && S.rules.hours.some(([a, b]) => m >= a * 60 && m <= b * 60); };
+const hoursText = () => "월~금 " + S.rules.hours.map(([a, b]) => a + ":00~" + b + ":00").join(", ");
+const timeOpts = () => { const r = []; S.rules.hours.forEach(([a, b]) => { for (let h = a; h <= b; h++) r.push(h); }); return r; };
+function deadlineFor(created, pickup) { return Math.min(at(officeShift(created, 1), S.rules.deadlineHour), pickup); }
+function usedOn(name, day, ex) {
+  let u = 0;
+  S.loans.forEach(l => {
+    if (l.id === ex || !ACTIVE.includes(l.status)) return;
+    let end = d0(l.due);
+    if (l.status === "대여 중" && S.now > l.due) end = Math.max(end, d0(S.now));
+    if (day >= d0(l.pickup) && day <= end) l.items.forEach(i => { if (i.name === name) u += i.qty; });
+  });
+  return u;
+}
+function avail(name, from, to, ex) {   // 그 기간 내내 빌릴 수 있는 개수. '다수'는 null
+  const it = ITEM[name]; if (!it) return 0; if (it.qty == null) return null;
+  const cap = usable(it); let m = cap;
+  for (let d = d0(from); d <= d0(to); d = addDays(d, 1)) m = Math.min(m, cap - usedOn(name, d, ex));
+  return Math.max(0, m);
+}
+function checkRules(a, ex) {   // A4. 규칙 검사 (ex: 고치는 중인 건은 남은 개수 계산에서 뺌)
+  const v = [], R = S.rules; let stock = 0;
+  if (!a.name || !a.org || !a.phone) v.push("이름·단체명·연락처를 모두 적어 주세요.");
+  if (!a.items.length) v.push("물품을 한 개 이상 담아 주세요.");
+  if (!a.pickup || !a.due) { v.push("받을 시간과 반납 시간을 정해 주세요."); return v; }
+  const gap = Math.round((d0(a.pickup) - d0(S.now)) / 864e5);
+  if (gap < R.minDays) v.push(gap === 0 ? "당일 예약은 안 돼요. 받을 날 " + R.minDays + "일 전까지 신청해 주세요." : "받을 날 " + R.minDays + "일 전까지 신청해야 해요.");
+  if (gap > R.maxDays) v.push("받을 날 " + R.maxDays + "일 전부터 신청할 수 있어요.");
+  if (!inHours(a.pickup)) v.push("받을 시간이 상주 시간(" + hoursText() + ") 밖이에요.");
+  if (!inHours(a.due)) v.push("반납 시간이 상주 시간(" + hoursText() + ") 밖이에요.");
+  if (a.due <= a.pickup) v.push("반납 시간은 받을 시간보다 뒤여야 해요.");
+  else a.items.forEach(i => {
+    if (!ITEM[i.name]) { v.push("'" + i.name + "' 물품은 목록에 없어요."); return; }
+    const n = avail(i.name, a.pickup, a.due, ex), cap = usable(ITEM[i.name]);
+    if (cap != null && i.qty > cap) v.push(i.name + ": 빌려 줄 수 있는 개수는 모두 " + cap + "개예요" + (ITEM[i.name].repair ? "(수리 중 " + ITEM[i.name].repair + "개 제외)" : "") + ".");
+    else if (n != null && i.qty > n) { v.push(i.name + ": " + md(a.pickup) + "~" + md(a.due) + "에 남은 개수는 " + n + "개인데 " + i.qty + "개를 신청했어요."); stock++; }
+  });
+  v.stockOnly = stock > 0 && stock === v.length;   // 남은 개수만 모자람 → 대기 신청 가능
+  return v;
+}
+function createLoan(a, source, wait) {   // A5. 장부에 기록 → A7. 바로 확정 대상?
+  const id = "R-" + p2(new Date(S.now).getMonth() + 1) + p2(new Date(S.now).getDate()) + "-" + p2(S.seq++);
+  const l = { id, email: a.email || "", org: a.org, name: a.name, phone: a.phone, items: a.items, pickup: a.pickup, due: a.due, status: "신청됨", created: S.now, source, deadline: deadlineFor(S.now, a.pickup), outAt: 0, returnedAt: 0, cond: "", memo: "", photoOut: false, photoIn: false, reason: "", lateDays: 0, lateFee: 0 };
+  if (S.rules.autoOn && a.items.every(i => S.rules.autoCats.includes(ITEM[i.name].cat))) { l.status = "확정"; l.memo = "바로 확정 물품"; }
+  if (wait) { l.status = "대기"; l.deadline = 0; l.memo = "대기 신청"; }
+  S.loans.push(l); save(); return l;
+}
+function doSubmit(wait, dupOk) {   // A4 규칙 검사 → 중복 확인 → A5 장부 기록(새 건 · 고친 건 · 대기)
+  const f = U.form, ed = U.editId && S.loans.find(x => x.id === U.editId), ex = ed ? ed.id : undefined;
+  const req = { email: me().email, name: (f.name || "").trim(), org: (f.org || "").trim(), phone: (f.phone || "").trim(), items: Object.entries(U.cart).map(([name, qty]) => ({ name, qty })), pickup: fromYmd(f.pd, +f.ph), due: fromYmd(f.rd, +f.rh) };
+  const v = checkRules(req, ex), toWait = wait && v.stockOnly && (!ed || ed.status === "대기");
+  U.wantWait = wait; U.dups = []; U.viol = toWait ? [] : v;
+  if (U.viol.length) return;
+  if (!dupOk) { const d = findDups(req, ex); if (d.length) { U.dups = d.map(x => x.id); return; } }
+  const done = id => { U.cart = {}; U.form = {}; U.sel = id; U.editId = null; U.tab = "mine"; U.wantWait = false; };
+  if (ed) {
+    const was = ed.status;
+    Object.assign(ed, { email: ed.email || req.email, name: req.name, org: req.org, phone: req.phone, items: req.items, pickup: req.pickup, due: req.due, memo: "신청자가 고침 " + mdhm(S.now) });
+    if (was === "확정") ed.status = "신청됨";
+    if (ed.status === "신청됨") ed.deadline = deadlineFor(S.now, ed.pickup);
+    const pm = promoteWaitlist(); save(); done(ed.id);
+    toast(ed.id + " 고친 내용을 저장했습니다." + (was === "확정" ? " 확정됐던 건이라 위원이 다시 확인합니다." : "") + pm); return;
+  }
+  const n = createLoan(req, "웹", toWait); done(n.id);
+  toast(n.id + (toWait ? " 대기 신청이 들어갔습니다(대기 " + waitNo(n) + "번째)." : " 신청이 장부에 들어갔습니다." + (n.status === "확정" ? " 바로 확정 물품이라 확정됐습니다." : "")));
+}
+function lateInfo(l, t) {   // A13. 연체일(주말 제외)·연체료
+  let n = 0; for (let d = addDays(d0(l.due), 1); d <= d0(t); d = addDays(d, 1)) if (isWk(d)) n++;
+  return { days: n, fee: n * S.rules.fee * l.items.length };
+}
+const isOverdue = l => l.status === "대여 중" && S.now > l.due;
+const isLateConfirm = l => l.status === "신청됨" && S.now > l.deadline;
+const itemsText = l => l.items.map(i => i.name + " " + i.qty).join(", ");
+const isNoShow = l => l.status === "확정" && S.now > l.pickup;   // 받을 시간이 지났는데 안 옴
+const OPEN = ["대기", "신청됨", "확정", "대여 중"];
+const normPhone = p => String(p || "").replace(/\D/g, "");
+function findDups(a, ex) {   // 같은 연락처나 같은 단체가 기간이 겹치는 진행 중 건
+  const ph = normPhone(a.phone), org = (a.org || "").replace(/\s/g, "");
+  return S.loans.filter(l => l.id !== ex && OPEN.includes(l.status) && ((ph && normPhone(l.phone) === ph) || (org && l.org.replace(/\s/g, "") === org) || (a.email && l.email === a.email)) && d0(l.pickup) <= d0(a.due) && d0(a.pickup) <= d0(l.due));
+}
+const dupOf = l => OPEN.includes(l.status) ? findDups(l, l.id) : [];
+const waitList = () => S.loans.filter(x => x.status === "대기").sort((a, b) => a.created - b.created);
+const waitNo = l => waitList().indexOf(l) + 1;
+function shortOf(l) { return l.items.filter(i => { const n = avail(i.name, l.pickup, l.due, l.id); return n != null && i.qty > n; }).map(i => i.name + " " + (i.qty - avail(i.name, l.pickup, l.due, l.id)) + "개"); }
+function promoteWaitlist() {   // 거절·취소·반납·수리 끝으로 자리가 나면 먼저 신청한 대기부터 '신청됨'으로 올림
+  const up = [], gone = [];
+  waitList().forEach(l => {
+    if (S.now >= l.pickup) { l.status = "취소"; l.reason = "대기 중 받을 시간이 지남"; gone.push(l.id); return; }
+    if (!shortOf(l).length) { l.status = "신청됨"; l.deadline = deadlineFor(S.now, l.pickup); l.memo = "대기에서 올라옴 " + mdhm(S.now); l.promotedAt = S.now; up.push(l.id); }
+  });
+  return (up.length ? " · 대기 → 신청됨: " + up.join(", ") : "") + (gone.length ? " · 대기 만료(취소): " + gone.join(", ") : "");
+}
+const badge = st => '<span class="badge ' + ({ "신청됨": "b-req", "확정": "b-ok", "대여 중": "b-out", "반납 완료": "b-done", "거절": "b-no", "대기": "b-wait", "취소": "b-done" }[st]) + '">' + st + "</span>";
+
+/* ===== 로그인: 학교 메일 인증 =====
+   실제 서비스: sendCode()가 서버(예: Google Apps Script MailApp)에 메일 발송을 맡기고, 코드 비교도 서버에서 한다.
+   시연판: 서버가 없어 코드를 화면의 '시연용 메일함'에 보여 준다. 비밀번호는 받지 않는다. */
+const AKEY = "billimtalk-proto-auth", CODE_MIN = 10, MAX_TRY = 5, RESEND_SEC = 30;
+function me() { try { const a = JSON.parse(localStorage.getItem(AKEY)); if (a && a.email && Date.now() - a.at < S.rules.loginDays * 864e5 && a.email.endsWith("@" + S.rules.mailDomain)) return a; } catch (e) {} return null; }
+const isStaff = () => { const a = me(); return !!a && S.rules.staff.includes(a.email); };
+const STAFF_TABS = ["board", "items", "ledger", "rules"];
+function newCode() { const b = new Uint32Array(1); crypto.getRandomValues(b); return String(100000 + b[0] % 900000); }
+function sendCode(email) {   // ← 실제 발송으로 바꿀 자리
+  U.auth = { email, code: newCode(), sentAt: Date.now(), tries: 0 }; U.authErr = "";
+}
+function emailOk(e) { return /^[a-z0-9._%+-]+@[a-z0-9.-]+$/.test(e) && e.endsWith("@" + S.rules.mailDomain); }
+function renderLogin() {
+  const A = U.auth, D = S.rules.mailDomain, left = A ? Math.max(0, Math.ceil((A.sentAt + CODE_MIN * 6e4 - Date.now()) / 6e4)) : 0;
+  const quick = [["위원", S.rules.staff[0] || "staff@" + D], ["학생 · 박가상", "park.gasang@" + D], ["새 학생", "new.student@" + D], ["학교 밖 메일", "someone@gmail.com"]];
+  let h = '<div class="login"><div><div class="card"><div class="body"><h2>빌림톡 로그인</h2><p class="desc" style="margin:0 0 14px">서울시립대학교 메일(<b>@' + esc(D) + '</b>)로 인증한 사람만 들어올 수 있어요. 비밀번호는 받지 않고, 메일로 받은 6자리 코드로 확인합니다.</p>' + (U.authErr ? '<div class="err">' + esc(U.authErr) + "</div>" : "");
+  if (!A) h += '<label class="f">학교 메일</label><div class="inline"><input id="lg-email" placeholder="아이디@' + esc(D) + '" value="' + esc(U.authEmail || "") + '" autocomplete="off"><button class="btn big" data-act="lg-send">인증 코드 받기</button></div>' +
+    '<div class="note" style="margin-top:12px">시연용 빠른 입력: ' + quick.map(([l, e]) => '<button class="btn sm gray" data-act="lg-fill" data-e="' + esc(e) + '">' + l + "</button>").join(" ") + "</div>";
+  else h += '<p style="margin:0 0 10px"><b>' + esc(A.email) + "</b>로 6자리 코드를 보냈어요. " + CODE_MIN + "분 안에 넣어 주세요" + (left ? " (남은 시간 약 " + left + "분)" : "") + ".</p>" +
+    '<div class="inline"><input id="lg-code" inputmode="numeric" maxlength="6" placeholder="6자리 코드" autocomplete="one-time-code"><button class="btn big" data-act="lg-verify">확인</button></div>' +
+    '<div class="acts" style="margin-top:12px"><button class="btn sm gray" data-act="lg-resend">코드 다시 받기</button><button class="btn sm gray" data-act="lg-back">메일 다시 입력</button></div>';
+  h += '</div></div><div class="card"><h3>들어온 뒤 보이는 화면</h3><div class="body"><ul class="rules"><li><b>위원</b>(위원 메일 명단에 있는 메일): 현황판 · 물품 관리 · 장부 · 규칙 설정 + 빌리는 사람 화면</li><li><b>빌리는 사람</b>: 물품 고르기·신청 · 내 대여(내 메일로 신청한 건만)</li><li>로그인은 이 브라우저에서 ' + S.rules.loginDays + "일 동안 유지됩니다.</li></ul></div></div></div>" +
+    '<div><div class="card"><h3>시연용 메일함<span class="right">실제로는 이 내용이 메일로 갑니다</span></h3><div class="body">' +
+    (A ? '<div class="mail"><div class="hd">보낸 사람: 빌림톡 &lt;no-reply&gt;<br>받는 사람: ' + esc(A.email) + "<br>제목: [빌림톡] 로그인 인증 코드</div>빌림톡 로그인 인증 코드입니다.<div class=\"code\">" + A.code + "</div>" + CODE_MIN + '분 안에 입력해 주세요. 요청하지 않았다면 이 메일을 무시하세요.<div style="margin-top:10px"><button class="btn sm" data-act="lg-usecode">코드 넣기(시연)</button></div></div>' : '<div class="note">코드를 받으면 여기에 메일이 보입니다.</div>') +
+    '</div></div><div class="card"><h3>보안 점검</h3><div class="body"><ul class="rules"><li>저장하는 것: 학교 메일 주소, 인증 시각. 비밀번호는 받지 않음</li><li>코드는 ' + CODE_MIN + "분 뒤 만료, " + MAX_TRY + "번 틀리면 다시 받아야 함, 다시 받기는 " + RESEND_SEC + "초 뒤부터</li><li>학교 메일 도메인이 아니면 코드를 보내지 않음</li><li>시연판 한계: 서버가 없어 코드가 화면에 보이고, 로그인 기록이 브라우저에만 있음 → 실제 서비스는 서버에서 코드 발송·확인</li></ul></div></div></div></div>";
+  return h;
+}
+
+/* ===== 화면 ===== */
+const $ = id => document.getElementById(id);
+function toast(t) { $("toast").innerHTML = '<div class="toast">' + esc(t) + "</div>"; clearTimeout(toast.t); toast.t = setTimeout(() => $("toast").innerHTML = "", 2600); }
+
+function renderTop() {
+  $("clock").innerHTML = "<b>시연 시각 " + md(S.now) + " " + hm(S.now) + "</b>" +
+    '<button data-act="t" data-h="1">+1시간</button><button data-act="t" data-h="24">+1일</button><button data-act="reset">처음으로</button>' +
+    (me() ? '<span class="me">' + esc(me().email) + (isStaff() ? " · 위원" : " · 빌리는 사람") + '</span><button data-act="logout">로그아웃</button>' : "");
+  if (!me()) { $("nav").innerHTML = '<span class="grp">학교 메일 인증 후 이용할 수 있어요</span>'; return; }
+  const tabs = !isStaff() ? [["g", "빌리는 사람"], ["apply", "물품 고르기·신청"], ["mine", "내 대여"]] : [["g", "위원"], ["board", "현황판"], ["items", "물품 관리"], ["ledger", "장부"], ["rules", "규칙 설정"], ["s"], ["g", "빌리는 사람"], ["apply", "물품 고르기·신청"], ["mine", "내 대여"]];
+  $("nav").innerHTML = tabs.map(([k, l]) => k === "g" ? '<span class="grp">' + l + "</span>" : k === "s" ? '<span class="sep"></span>' :
+    '<button class="tab' + (U.tab === k ? " on" : "") + '" data-act="tab" data-tab="' + k + '">' + l + "</button>").join("");
+}
+
+/* --- ③ 현황판 --- */
+function boardSets() {
+  const today = d0(S.now), L = S.loans;
+  return {
+    wait: L.filter(l => l.status === "신청됨"),
+    pick: L.filter(l => l.status === "확정" && d0(l.pickup) === today),
+    ret: L.filter(l => l.status === "대여 중" && d0(l.due) === today && !isOverdue(l)),
+    over: L.filter(isOverdue),
+    all: L.filter(l => ACTIVE.includes(l.status))
+  };
+}
+function rowNote(l) {
+  const dp = dupOf(l);
+  return (dp.length ? '<span class="flag">중복 의심: ' + dp.map(x => x.id).join(", ") + "</span><br>" : "") + rowNote0(l);
+}
+function rowNote0(l) {
+  if (l.status === "신청됨") return isLateConfirm(l) ? '<span class="flag">기한 지남</span><br><span class="note">' + mdhm(l.deadline) + "까지였음</span>" : '<span class="note">' + mdhm(l.deadline) + "까지 처리</span>";
+  if (isOverdue(l)) { const i = lateInfo(l, S.now); return '<span class="flag">연체 ' + (i.days ? i.days + "일 · " + i.fee.toLocaleString() + "원" : "(오늘 기한 지남)") + "</span>"; }
+  if (isNoShow(l)) return '<span class="flag">받을 시간 지남 · ' + mdhm(l.pickup) + '</span><br><span class="note">오지 않으면 [취소]로 개수를 되돌림</span>';
+  if (l.status === "확정") return '<span class="note">' + (l.memo || "받으러 오면 [내어 줌]") + "</span>";
+  if (l.status === "대여 중") return '<span class="note">내어 줌 ' + mdhm(l.outAt) + (l.photoOut ? " · 사진 있음" : "") + "</span>";
+  return "";
+}
+function rowActs(l) {
+  let b = "";
+  if (l.status === "신청됨") b = '<button class="btn sm" data-act="confirm" data-id="' + l.id + '">확정</button><button class="btn sm red" data-act="m-reject" data-id="' + l.id + '">거절</button>';
+  if (l.status === "확정") b = '<button class="btn sm" data-act="m-out" data-id="' + l.id + '">내어 줌</button><button class="btn sm red" data-act="m-cancel" data-id="' + l.id + '">취소</button>';
+  if (l.status === "대여 중") b = '<button class="btn sm" data-act="m-return" data-id="' + l.id + '">반납 확인</button>';
+  return '<div class="acts">' + b + '<button class="btn sm gray" data-act="copy" data-id="' + l.id + '">안내 문구 복사</button></div>';
+}
+function waitCard() {
+  const w = waitList();
+  return '<div class="card"><h3>대기 신청 <span class="cnt">' + w.length + '</span><span class="right">자리가 나면 먼저 신청한 순서로 \'신청됨\'에 올라감</span></h3><div class="scroll">' +
+    (w.length ? "<table><tr><th>순서</th><th>신청 번호</th><th>단체 · 이름</th><th>물품</th><th>받을 시간</th><th>반납 기한</th><th>모자란 것</th><th>처리</th></tr>" + w.map((l, k) => { const dp = dupOf(l);
+      return "<tr><td><b>" + (k + 1) + "</b></td><td><b>" + l.id + "</b></td><td>" + esc(l.org) + "<br>" + esc(l.name) + "</td><td>" + esc(itemsText(l)) + "</td><td>" + mdhm(l.pickup) + "</td><td>" + mdhm(l.due) + '</td><td><span class="wait-t">' + esc(shortOf(l).join(", ")) + "</span>" + (dp.length ? '<br><span class="flag">중복 의심: ' + dp.map(x => x.id).join(", ") + "</span>" : "") +
+        '</td><td><div class="acts"><button class="btn sm red" data-act="m-cancel" data-id="' + l.id + '">취소</button><button class="btn sm gray" data-act="copy" data-id="' + l.id + '">안내 문구 복사</button></div></td></tr>'; }).join("") + "</table>" : '<div class="empty">대기 중인 신청이 없습니다.</div>') + "</div></div>";
+}
+function renderBoard() {
+  const s = boardSets(), openQ = S.inquiries.filter(q => !q.answer);
+  const kpi = (k, n, l, cls) => '<button class="kpi ' + (cls || "") + (U.filter === k ? " on" : "") + '" data-act="filter" data-f="' + k + '"><div class="n">' + n + '</div><div class="l">' + l + "</div></button>";
+  const lateC = s.wait.filter(isLateConfirm).length;
+  const rank = l => isLateConfirm(l) ? 0 : isOverdue(l) || isNoShow(l) ? 1 : l.status === "신청됨" ? 2 : 3;
+  const list = (U.filter === "q" ? s.all : s[U.filter]).slice().sort((a, b) => rank(a) - rank(b) || a.pickup - b.pickup);
+  const title = { all: "진행 중인 대여", wait: "확정을 기다리는 신청", pick: "오늘 받으러 올 건", ret: "오늘 반납할 건", over: "연체", q: "진행 중인 대여" }[U.filter];
+  const orgOk = l => S.rules.orgs.includes(l.org) ? '<span class="note">승인 단체</span>' : '<span class="flag">명단에 없음</span>';
+  return '<h2><span>현황판</span> · 위원 화면</h2><p class="desc">신청서가 장부에 바로 들어오므로 위원은 버튼 3개(확정 · 내어 줌 · 반납 확인)만 누릅니다. 숫자 칸을 누르면 아래 목록이 걸러집니다.</p>' +
+    '<div class="kpis">' + kpi("wait", s.wait.length, "확정할 신청" + (lateC ? " (기한 지남 " + lateC + ")" : ""), lateC ? "warn" : "amber") + kpi("pick", s.pick.length, "오늘 받으러 올 건") + kpi("ret", s.ret.length, "오늘 반납할 건") +
+    kpi("over", s.over.length, "연체", s.over.length ? "warn" : "") + kpi("q", openQ.length, "위원 확인 필요(문의)", openQ.length ? "amber" : "") + "</div>" +
+    '<div class="cols"><div><div class="card"><h3>' + title + ' <span class="cnt">' + list.length + '</span><span class="right"><button class="btn sm line" data-act="filter" data-f="all">전체 보기</button></span></h3><div class="scroll">' +
+    (list.length ? "<table><tr><th>신청 번호</th><th>상태</th><th>단체 · 이름</th><th>물품</th><th>받을 시간</th><th>반납 기한</th><th>확인할 것</th><th>처리</th></tr>" +
+      list.map(l => '<tr class="' + (isLateConfirm(l) || isOverdue(l) || isNoShow(l) ? "hot" : "") + '"><td><b>' + l.id + "</b>" + (l.source === "DM" ? '<br><span class="note">DM 옮김</span>' : "") + "</td><td>" + badge(l.status) + "</td><td>" + esc(l.org) + "<br>" + esc(l.name) + " · " + (l.status === "신청됨" ? orgOk(l) : '<span class="note">' + esc(l.phone) + "</span>") +
+        "</td><td>" + esc(itemsText(l)) + "</td><td>" + mdhm(l.pickup) + "</td><td>" + mdhm(l.due) + "</td><td>" + rowNote(l) + "</td><td>" + rowActs(l) + "</td></tr>").join("") + "</table>"
+      : '<div class="empty">해당하는 건이 없습니다.</div>') + "</div></div>" + waitCard() + "</div>" +
+    '<div><div class="card" id="qcard"><h3>위원 확인 필요 <span class="cnt">' + openQ.length + '</span><span class="right">챗봇이 답하지 못한 질문</span></h3><div class="body">' +
+    (openQ.length ? openQ.map(q => '<div class="q"><div class="qq">' + esc(q.q) + '</div><div class="note">' + q.id + " · " + mdhm(q.askedAt) + " 질문 · " + mdhm(q.deadline) + '까지 답하기로 안내함</div><textarea data-q="' + q.id + '" placeholder="답을 적어 주세요"></textarea><button class="btn sm" data-act="answer" data-id="' + q.id + '">답 저장</button></div>').join("") : '<div class="note">넘어온 질문이 없습니다.</div>') +
+    '</div></div><div class="card"><h3>DM으로 온 신청 옮기기</h3><div class="body"><p class="note" style="margin-top:0">DM 글을 그대로 붙여 넣으면 신청서 칸으로 나눠 줍니다. (시연용 간이 정리 · 실제로는 AI가 맡는 단계)</p>' +
+    '<textarea class="dm" id="dm" placeholder="DM 글 붙여 넣기"></textarea><div class="acts"><button class="btn sm" data-act="dm-parse">신청서 칸으로 정리</button><button class="btn sm gray" data-act="dm-sample">예시 DM 넣기</button></div></div></div></div></div>';
+}
+
+/* --- ① 물품 고르기·신청 --- */
+function formDefaults() {
+  const f = U.form;
+  if (!f.pd) { const p = officeShift(S.now, Math.max(1, S.rules.minDays)); f.pd = ymd(p); f.rd = ymd(officeShift(p, 1)); f.ph = 11; f.rh = 11; }
+  return f;
+}
+function itemListHtml() {
+  const f = formDefaults(), from = fromYmd(f.pd), to = Math.max(from, fromYmd(f.rd)), kw = U.search.trim();
+  const rows = ITEMS.filter(i => (U.cat === "전체" || i.cat === U.cat) && (!kw || i.name.includes(kw)));
+  if (!rows.length) return '<div class="empty">찾는 물품이 없습니다.</div>';
+  return rows.map(i => { const n = avail(i.name, from, to, U.editId || undefined), c = U.cart[i.name] || 0, zero = n === 0;
+    return '<div class="item' + (zero ? " zero" : "") + '"><div class="nm"><span class="cat">' + i.cat + "</span>" + esc(i.name) + (i.repair ? '<span class="fix">수리 중 ' + i.repair + '</span>' : "") + '</div><div class="left">' + (n == null ? "다수" : "남은 <b>" + n + "</b> / " + usable(i)) + (n != null && c > n ? '<br><span class="wait-t">' + (c - n) + "개 대기</span>" : "") +
+      '</div><div class="step"><button data-act="cart" data-n="' + esc(i.name) + '" data-d="-1"' + (c ? "" : " disabled") + '>−</button><span>' + c + '</span><button data-act="cart" data-n="' + esc(i.name) + '" data-d="1"' + (n != null && c >= usable(i) ? " disabled" : "") + ">+</button></div></div>"; }).join("");
+}
+function applyNotes() {
+  const ed = U.editId && S.loans.find(x => x.id === U.editId); let h = "";
+  if (ed) h += '<div class="info"><b>' + ed.id + "(" + ed.status + ") 고치는 중</b>입니다. 저장하면 새 건이 아니라 이 건이 바뀝니다." + (ed.status === "확정" ? " 확정된 건이라 저장하면 위원이 다시 확인합니다." : "") + '<div class="acts" style="margin-top:8px"><button class="btn sm gray" data-act="edit-cancel">고치기 그만</button></div></div>';
+  if (U.viol.length) h += '<div class="viol"><b>신청할 수 없어요.</b><ul>' + U.viol.map(v => "<li>" + esc(v) + "</li>").join("") + "</ul>" + (U.viol.stockOnly && (!ed || ed.status === "대기") ? '<div style="margin-top:8px;color:#333">남은 개수만 모자라요. <b>대기 신청</b>을 하면 앞 건이 거절·취소되거나 자리가 날 때 먼저 신청한 순서로 올라가요. 받을 시간까지 자리가 나지 않으면 자동으로 취소됩니다.</div><button class="btn sm purple" style="margin-top:8px" data-act="submit-wait">대기 신청으로 넣기</button>' : "") + "</div>";
+  if (U.dups.length) h += '<div class="dupbox"><b>이미 신청한 건이 있어요.</b> 같은 단체 또는 연락처로 기간이 겹칩니다. 한 단체는 같은 기간에 한 건으로 받는 것이 원칙이에요.<ul>' + U.dups.map(id => { const x = S.loans.find(y => y.id === id); return "<li><b>" + x.id + "</b> " + badge(x.status) + " " + esc(itemsText(x)) + " · " + mdhm(x.pickup) + " ~ " + mdhm(x.due) + (["대기", "신청됨", "확정"].includes(x.status) ? ' <button class="btn sm" data-act="dup-merge" data-id="' + x.id + '">이 건에 합쳐 고치기</button>' : ""); }).join("") + '</ul><button class="btn sm gray" style="margin-top:6px" data-act="submit-new">다른 행사라 새로 신청</button></div>';
+  return h;
+}
+function renderApply() {
+  const f = formDefaults(), cart = Object.entries(U.cart), opts = h => timeOpts().map(x => '<option value="' + x + '"' + (x == h ? " selected" : "") + ">" + x + ":00</option>").join("");
+  return '<h2><span>물품 고르기 · 신청</span> · 빌리는 사람 화면</h2><p class="desc">날짜를 고르면 그 기간에 남은 개수가 바로 보입니다. 규칙에 맞지 않는 신청은 그 자리에서 막습니다. 남은 개수가 모자라면 대기 신청을 할 수 있습니다.</p><div class="cols"><div>' +
+    '<div class="card"><h3>1. 날짜 고르기</h3><div class="body"><div class="row2"><div class="row2"><label class="f">받을 날<input type="date" id="pd" value="' + f.pd + '"></label><label class="f">받을 시간<select id="ph">' + opts(f.ph) + '</select></label></div>' +
+    '<div class="row2"><label class="f">반납할 날<input type="date" id="rd" value="' + f.rd + '"></label><label class="f">반납 시간<select id="rh">' + opts(f.rh) + "</select></label></div></div>" +
+    '<div class="note">받기·반납은 상주 시간(' + hoursText() + ")에만 할 수 있어요.</div></div></div>" +
+    '<div class="card"><h3>2. 물품 담기<span class="right">' + md(fromYmd(f.pd)) + " ~ " + md(fromYmd(f.rd)) + ' 기준 남은 개수</span></h3><div class="body" style="padding-bottom:10px"><div class="chips" style="margin-bottom:10px">' +
+    CATS.map(c => '<button class="chip' + (U.cat === c ? " on" : "") + '" data-act="cat" data-c="' + c + '">' + c + "</button>").join("") + '</div><input id="search" placeholder="물품 이름 찾기" value="' + esc(U.search) + '" style="width:100%;border:1px solid #c8c8c8;border-radius:3px;padding:8px 10px"></div><div class="items" id="items">' + itemListHtml() + "</div></div></div>" +
+    '<div><div class="card"><h3>3. 신청서' + (U.editId ? ' <span class="right" style="color:var(--orange);font-weight:700">' + U.editId + " 고치는 중</span>" : "") + '</h3><div class="body">' + applyNotes() +
+    '<div style="margin-bottom:12px"><b>담은 물품</b>' + (cart.length ? '<ul class="rules">' + cart.map(([n, q]) => { const a = avail(n, fromYmd(f.pd), Math.max(fromYmd(f.pd), fromYmd(f.rd)), U.editId || undefined); return "<li>" + esc(n) + " " + q + "개" + (a != null && q > a ? ' <span class="wait-t">남은 ' + a + "개 · 대기</span>" : "") + "</li>"; }).join("") + "</ul>" : '<div class="note">왼쪽에서 물품을 담아 주세요.</div>') + "</div>" +
+    '<div class="note" style="margin-bottom:10px">신청 메일: <b>' + esc(me().email) + '</b> (로그인한 학교 메일 · 내 대여에서 이 메일로 확인)</div><label class="f">이름<input id="f-name" value="' + esc(f.name || "") + '" placeholder="예: 홍가상"></label><label class="f">단체명<input id="f-org" value="' + esc(f.org || "") + '" placeholder="예: 도시공학과 학생회" list="orgs"></label><datalist id="orgs">' + S.rules.orgs.map(o => '<option value="' + esc(o) + '">').join("") + "</datalist>" +
+    '<label class="f">연락처<input id="f-phone" value="' + esc(f.phone || "") + '" placeholder="010-0000-0000 (시연에는 가상 번호)"></label>' +
+    '<button class="btn big" style="width:100%" data-act="submit">' + (U.editId ? "고친 내용 저장" : "신청") + '</button></div></div>' +
+    '<div class="card"><h3>대여 규칙 요약</h3><div class="body"><ul class="rules"><li>교내 단체(학교에서 승인된 단체)만 예약</li><li>받을 날 ' + S.rules.maxDays + "일 전부터 " + S.rules.minDays + "일 전까지 신청, 당일 예약 불가</li><li>받기·반납: " + hoursText() + "</li><li>연체료: 물품별 하루 " + S.rules.fee.toLocaleString() + "원(주말 제외, 가상 값)</li></ul></div></div></div></div>";
+}
+
+/* --- ② 내 대여 --- */
+function renderMine() {
+  const staff = isStaff(), mail = me().email;
+  const list = S.loans.filter(x => staff || x.email === mail).sort((a, b) => b.created - a.created);
+  const l = list.find(x => x.id === U.sel) || list[0];
+  let h = '<h2><span>내 대여</span> · 빌리는 사람 화면</h2><p class="desc">' + (staff ? "위원은 모든 신청을 골라 볼 수 있습니다(빌리는 사람에게는 자기 메일로 신청한 건만 보임)." : "<b>" + esc(mail) + "</b>로 신청한 건만 보입니다.") + '</p>' +
+    '<label class="f" style="max-width:420px">' + (staff ? "신청 번호(위원 · 전체)" : "내 신청") + '<select id="sel">' + list.map(x => '<option value="' + x.id + '"' + (l && x.id === l.id ? " selected" : "") + ">" + x.id + " · " + esc(x.org) + " · " + x.status + "</option>").join("") + "</select></label>";
+  if (!l) return h + '<div class="card"><div class="empty">신청한 대여가 없습니다.</div></div>';
+  const order = ["신청됨", "확정", "대여 중", "반납 완료"], idx = order.indexOf(l.status);
+  const steps = l.status === "거절" || l.status === "취소" ? '<div class="steps"><div class="did">신청됨</div><div class="rej">' + l.status + "</div></div>" :
+    l.status === "대기" ? '<div class="steps"><div class="now" style="background:#6B4FA0">대기 ' + waitNo(l) + "번째</div>" + order.map(x => "<div>" + x + "</div>").join("") + "</div>" :
+    '<div class="steps">' + order.map((s, i) => '<div class="' + (i < idx ? "did" : i === idx ? "now" : "") + '">' + s + "</div>").join("") + "</div>";
+  let msg = "";
+  if (l.status === "신청됨") msg = isLateConfirm(l) ? "확인이 늦어지고 있어요. 위원이 곧 처리할 예정입니다." : "신청이 접수됐어요. 위원이 확인한 뒤 <b>" + md(l.deadline) + " " + hm(l.deadline) + "</b>까지 확정 여부를 처리합니다. 이 화면(내 대여)에서 결과를 확인해 주세요.";
+  if (l.status === "확정") msg = "확정됐어요. <b>" + mdhm(l.pickup) + "</b>에 복실(학생회관 지하 1층 B117)에 와서 이 화면을 보여 주세요.";
+  if (l.status === "대여 중") msg = isOverdue(l) ? "반납 기한이 지났어요. 상주 시간(" + hoursText() + ")에 반납해 주세요." : "대여 중이에요. <b>" + mdhm(l.due) + "</b>까지 반납해 주세요. 반납은 상주 시간(" + hoursText() + ")에만 받아요.";
+  if (l.status === "반납 완료") msg = "반납이 끝났어요." + (l.lateDays ? " 연체 " + l.lateDays + "일, 연체료 " + l.lateFee.toLocaleString() + "원." : "");
+  if (l.status === "거절") msg = "신청이 거절됐어요. 이유: " + esc(l.reason);
+  if (l.status === "대기") msg = "남은 개수가 모자라 <b>대기 " + waitNo(l) + "번째</b>예요. 모자란 것: " + esc(shortOf(l).join(", ")) + "<br>앞 건이 거절·취소되거나 자리가 나면 먼저 신청한 순서로 '신청됨'에 올라가고, 위원이 확정합니다. <b>" + mdhm(l.pickup) + "</b>까지 자리가 나지 않으면 자동으로 취소돼요.";
+  if (l.status === "취소") msg = "취소됐어요. 이유: " + esc(l.reason);
+  if (l.status === "신청됨" && l.promotedAt) msg = "자리가 나서 대기에서 올라왔어요. " + msg;
+  h += '<div class="cols"><div><div class="card"><h3>' + l.id + " " + badge(l.status) + '</h3><div class="body">' + steps + '<div class="info">' + msg + '</div><dl class="kv"><dt>단체 · 이름</dt><dd>' + esc(l.org) + " · " + esc(l.name) + "</dd><dt>물품</dt><dd>" + esc(itemsText(l)) +
+    "</dd><dt>받을 시간</dt><dd>" + mdhm(l.pickup) + "</dd><dt>반납 기한</dt><dd>" + mdhm(l.due) + "</dd><dt>반납 가능 시간</dt><dd>" + hoursText() + "</dd>" + (l.outAt ? "<dt>내어 준 시간</dt><dd>" + mdhm(l.outAt) + "</dd>" : "") + (l.returnedAt ? "<dt>반납 시간</dt><dd>" + mdhm(l.returnedAt) + " · 상태 " + esc(l.cond) + "</dd>" : "") + "</dl>" +
+    (["대기", "신청됨", "확정"].includes(l.status) ? '<div class="acts" style="margin-top:12px"><button class="btn sm line" data-act="mine-edit" data-id="' + l.id + '">고치기(물품 · 날짜)</button><button class="btn sm red" data-act="mine-cancel" data-id="' + l.id + '">신청 취소</button></div>' : "") + "</div></div></div>";
+  h += '<div><div class="card"><h3>내 문의<span class="right">챗봇이 위원 확인으로 넘긴 질문</span></h3><div class="body">' + (S.inquiries.filter(q => staff || q.email === mail).length ? S.inquiries.filter(q => staff || q.email === mail).map(q => '<div class="q"><div class="qq">' + esc(q.q) + '</div><div class="note">' + q.id + " · " + mdhm(q.askedAt) + "</div>" + (q.answer ? '<div class="ans"><b>위원 답</b> ' + esc(q.answer) + "</div>" : '<div class="note">' + mdhm(q.deadline) + "까지 답을 남겨 드릴게요.</div>") + "</div>").join("") : '<div class="note">문의가 없습니다.</div>') + "</div></div></div></div>";
+  return h;
+}
+
+/* --- 장부 --- */
+function renderLedger() {
+  const sub = [["loans", "대여 기록"], ["items", "물품"], ["rules", "규칙"], ["inq", "문의"]];
+  let h = '<h2><span>장부</span> · 구글 스프레드시트 역할</h2><p class="desc">모든 화면이 이 장부 한 곳을 읽고 씁니다. 신청하거나 버튼을 누르면 여기 줄이 바뀌는 것을 확인할 수 있습니다.</p><div class="subtabs">' +
+    sub.map(([k, l]) => '<button class="chip' + (U.ledger === k ? " on" : "") + '" data-act="ledger" data-l="' + k + '">' + l + "</button>").join("") + '</div><div class="card"><div class="scroll">';
+  if (U.ledger === "loans") h += "<table><tr><th>신청 번호</th><th>들어온 곳</th><th>신청 시각</th><th>이름</th><th>단체명</th><th>연락처</th><th>학교 메일</th><th>물품·개수</th><th>받을 시간</th><th>반납 기한</th><th>상태</th><th>확정 기한</th><th>내어 준 시간</th><th>반납 시간</th><th>물품 상태</th><th>연체</th><th>메모</th><th>사진</th></tr>" +
+    S.loans.slice().sort((a, b) => b.created - a.created).map(l => "<tr><td><b>" + l.id + "</b></td><td>" + l.source + "</td><td>" + mdhm(l.created) + "</td><td>" + esc(l.name) + "</td><td>" + esc(l.org) + "</td><td>" + esc(l.phone) + "</td><td>" + esc(l.email || "") + "</td><td>" + esc(itemsText(l)) + "</td><td>" + mdhm(l.pickup) + "</td><td>" + mdhm(l.due) + "</td><td>" + badge(l.status) + "</td><td>" + mdhm(l.deadline) + "</td><td>" + mdhm(l.outAt) + "</td><td>" + mdhm(l.returnedAt) + "</td><td>" + esc(l.cond) + "</td><td>" + (l.lateDays ? l.lateDays + "일 · " + l.lateFee.toLocaleString() + "원" : "") + "</td><td>" + esc(l.status === "거절" || l.status === "취소" ? l.status + ": " + l.reason : l.memo) + "</td><td>" + [l.photoOut ? "내어 줄 때" : "", l.photoIn ? "반납 때" : ""].filter(Boolean).join(", ") + "</td></tr>").join("") + "</table>";
+  if (U.ledger === "items") h += "<table><tr><th>분류</th><th>이름</th><th>전체 개수</th><th>수리 중</th><th>상태</th><th>오늘 나가 있거나 예약된 개수</th><th>오늘 남은 개수</th><th>수리 메모</th><th>하루 연체료(가상)</th></tr>" + ITEMS.map(i => { const u = usedOn(i.name, d0(S.now)); return "<tr><td>" + i.cat + "</td><td>" + esc(i.name) + "</td><td>" + (i.qty == null ? "다수" : i.qty) + "</td><td>" + (i.repair || "") + "</td><td>" + itemStatus(i) + "</td><td>" + (u || "") + "</td><td>" + (i.qty == null ? "다수" : Math.max(0, usable(i) - u)) + "</td><td>" + esc(i.repairMemo) + "</td><td>" + S.rules.fee.toLocaleString() + "원</td></tr>"; }).join("") + "</table>";
+  if (U.ledger === "rules") h += "<table><tr><th>규칙</th><th>지금 값(가상)</th></tr><tr><td>신청 기간</td><td>받을 날 " + S.rules.maxDays + "일 전 ~ " + S.rules.minDays + "일 전</td></tr><tr><td>상주 시간</td><td>" + hoursText() + "</td></tr><tr><td>확정 처리 기한</td><td>신청한 다음 상주일 " + S.rules.deadlineHour + ":00 (받을 시간이 더 이르면 그 시간)</td></tr><tr><td>바로 확정</td><td>" + (S.rules.autoOn ? S.rules.autoCats.join(", ") + " 분류만 담긴 신청" : "쓰지 않음") + "</td></tr><tr><td>연체료</td><td>물품별 하루 " + S.rules.fee.toLocaleString() + "원, 주말 제외</td></tr><tr><td>승인 단체</td><td>" + S.rules.orgs.map(esc).join(", ") + "</td></tr></table>";
+  if (U.ledger === "inq") h += "<table><tr><th>문의 번호</th><th>질문</th><th>질문 시각</th><th>답 기한</th><th>위원의 답</th><th>답한 시각</th></tr>" + S.inquiries.map(q => "<tr><td><b>" + q.id + "</b></td><td>" + esc(q.q) + "</td><td>" + mdhm(q.askedAt) + "</td><td>" + mdhm(q.deadline) + "</td><td>" + (q.answer ? esc(q.answer) : '<span class="flag">위원 확인 필요</span>') + "</td><td>" + mdhm(q.answeredAt) + "</td></tr>").join("") + "</table>";
+  return h + "</div></div>";
+}
+
+/* --- 물품 관리(위원): 추가·수정·삭제, 수리 중 빼 두기 --- */
+function renderItems() {
+  const kw = U.isearch.trim(), today = d0(S.now), f = U.iform;
+  const rows = ITEMS.filter(i => (U.icat === "전체" || i.cat === U.icat) && (!kw || i.name.includes(kw)));
+  const nFix = ITEMS.filter(i => i.repair).length, nAll = ITEMS.filter(i => i.qty != null && i.repair >= i.qty).length;
+  const catOpts = c => CATS.slice(1).map(x => '<option value="' + x + '"' + (x === c ? " selected" : "") + ">" + x + "</option>").join("");
+  const row = i => { const u = usedOn(i.name, today), many = i.qty == null, canUp = !many && i.repair < i.qty, canDn = i.repair > 0;
+    return '<tr class="' + (!many && i.repair >= i.qty ? "hot" : "") + '"><td>' + i.cat + "</td><td>" + esc(i.name) + (i.repairMemo ? '<br><span class="note">' + esc(i.repairMemo) + "</span>" : "") + "</td><td>" + (many ? "다수" : i.qty) + "</td><td>" + (i.repair || "") + "</td><td>" + (many ? "다수" : usable(i)) + "</td><td>" + (many ? "다수" : Math.max(0, usable(i) - u)) + "</td><td>" + itemStatus(i) +
+      '</td><td><div class="acts">' + (many ? '<span class="note">수량 관리 안 함</span>' : '<button class="btn sm' + (canUp ? "" : " gray") + '" data-act="i-rep" data-n="' + esc(i.name) + '" data-d="1"' + (canUp ? "" : " disabled") + '>수리 중 +1</button><button class="btn sm gray" data-act="i-rep" data-n="' + esc(i.name) + '" data-d="-1"' + (canDn ? "" : " disabled") + '>수리 끝 −1</button>') +
+      '<button class="btn sm line" data-act="i-edit" data-n="' + esc(i.name) + '">수정</button><button class="btn sm red" data-act="i-del" data-n="' + esc(i.name) + '">삭제</button></div></td></tr>'; };
+  return '<h2><span>물품 관리</span> · 위원 화면</h2><p class="desc">물품을 추가·수정·삭제하고, 고장 난 물품은 <b>수리 중</b>으로 빼 둡니다. 수리 중인 개수는 빌리는 사람 화면과 챗봇의 "남은 개수"에서 바로 빠집니다.</p>' +
+    '<div class="kpis"><div class="kpi"><div class="n">' + ITEMS.length + '</div><div class="l">물품 종류</div></div><div class="kpi' + (nFix ? " amber" : "") + '"><div class="n">' + nFix + '</div><div class="l">수리 중인 물품(종)</div></div><div class="kpi' + (nAll ? " warn" : "") + '"><div class="n">' + nAll + '</div><div class="l">전체 수리 중(빌릴 수 없음)</div></div></div>' +
+    '<div class="cols"><div><div class="card"><h3>물품 목록<span class="cnt">' + rows.length + '</span><span class="right">상태: 정상 · 수리 중 N개 · 전체 수리 중</span></h3><div class="body" style="padding-bottom:10px"><div class="chips" style="margin-bottom:10px">' +
+    CATS.map(c => '<button class="chip' + (U.icat === c ? " on" : "") + '" data-act="i-cat" data-c="' + c + '">' + c + "</button>").join("") + '</div><input id="isearch" placeholder="물품 이름 찾기" value="' + esc(U.isearch) + '" style="width:100%;border:1px solid #c8c8c8;border-radius:3px;padding:8px 10px"></div><div class="scroll" id="itable">' +
+    (rows.length ? "<table><tr><th>분류</th><th>이름</th><th>전체 개수</th><th>수리 중</th><th>빌려 줄 수 있는 개수</th><th>오늘 남은 개수</th><th>상태</th><th>처리</th></tr>" + rows.map(row).join("") + "</table>" : '<div class="empty">찾는 물품이 없습니다.</div>') + "</div></div></div>" +
+    '<div><div class="card"><h3>물품 추가</h3><div class="body"><label class="f">분류<select id="i-cat">' + catOpts(f.cat || "생활") + '</select></label><label class="f">이름<input id="i-name" value="' + esc(f.name || "") + '" placeholder="예: 보드게임 카탄"></label>' +
+    '<label class="f">개수<input type="number" min="1" id="i-qty" value="' + esc(f.qty || 1) + '"' + (f.many ? " disabled" : "") + '></label><label style="display:block;font-size:13px;margin-bottom:12px"><input type="checkbox" id="i-many"' + (f.many ? " checked" : "") + '> 다수(수량 관리 안 함)</label><button class="btn" data-act="i-add">물품 추가</button></div></div>' +
+    '<div class="card"><h3>수리 중이란</h3><div class="body"><ul class="rules"><li>고장·파손된 물품을 하나씩 빼 두는 상태입니다. 전체 개수는 그대로 두고, 빌려 줄 수 있는 개수에서만 뺍니다.</li><li>반납 확인 때 "이상 있음"이면 그 자리에서 수리 중으로 뺄 수 있습니다.</li><li>수리가 끝나면 [수리 끝 −1]로 되돌립니다.</li><li>진행 중인 대여에 들어 있는 물품은 삭제할 수 없습니다.</li></ul></div></div></div></div>';
+}
+
+/* --- 규칙 설정 --- */
+function renderRules() {
+  const R = S.rules;
+  return '<h2><span>규칙 설정</span> · 가상 값</h2><p class="desc">학복위에 확인하기 전이라 모두 임시 값입니다. 값을 바꾸면 신청 검사, 확정 기한, 연체료 계산, 챗봇 답이 함께 바뀝니다.</p><div class="cols"><div class="card"><h3>규칙</h3><div class="body">' +
+    '<div class="row2"><label class="f">며칠 전까지 신청(0이면 당일 가능)<input type="number" min="0" max="7" id="r-min" value="' + R.minDays + '"></label><label class="f">며칠 전부터 신청<input type="number" min="1" max="90" id="r-max" value="' + R.maxDays + '"></label></div>' +
+    '<div class="row2"><label class="f">확정 처리 기한: 다음 상주일 몇 시<input type="number" min="9" max="18" id="r-dl" value="' + R.deadlineHour + '"></label><label class="f">물품별 하루 연체료(원)<input type="number" min="0" step="500" id="r-fee" value="' + R.fee + '"></label></div>' +
+    '<label class="f">바로 확정(위원 확인 없이 확정)<select id="r-auto"><option value="0"' + (R.autoOn ? "" : " selected") + '>쓰지 않음</option><option value="1"' + (R.autoOn ? " selected" : "") + ">생활 분류만 담긴 신청은 바로 확정</option></select></label>" +
+    '<label class="f">승인 단체 명단(한 줄에 하나)<textarea id="r-orgs" rows="6">' + esc(R.orgs.join("\n")) + '</textarea></label>' +
+    '<div class="row2"><label class="f">로그인 허용 메일 도메인(학교 확인 필요)<input id="r-dom" value="' + esc(R.mailDomain) + '"></label><label class="f">로그인 유지(일)<input type="number" min="1" max="180" id="r-days" value="' + R.loginDays + '"></label></div>' +
+    '<label class="f">위원 메일 명단(한 줄에 하나 · 이 메일만 위원 화면)<textarea id="r-staff" rows="3">' + esc(R.staff.join("\n")) + '</textarea></label><button class="btn" data-act="save-rules">규칙 저장</button></div></div>' +
+    '<div class="card"><h3>아직 정해지지 않은 것</h3><div class="body"><ul class="rules"><li>개인 대여, 생활용품 당일 대여 여부</li><li>연속 대여의 최대 기간</li><li>물품별 연체료(지금은 모두 같은 값)</li><li>\'다수\' 4종의 수량 관리 방법</li><li>확정 기준과 처리 기한</li><li>상주 시간 · 공휴일 처리(지금은 주말만 뺌)</li><li>중복 신청 기준(지금은 같은 단체·연락처 + 기간 겹침)</li><li>대기 순서(지금은 먼저 신청한 순, 자리에 맞는 건부터 올림)</li><li>받을 시간에 안 온 건을 몇 시간 뒤 취소할지</li><li>학생 메일 도메인·형식, 학교 메일 발송 방법(서버)</li><li>위원 메일 명단 관리자(인수인계)</li></ul></div></div></div>';
+}
+
+function render() {
+  renderTop();
+  if (!me()) { $("main").innerHTML = renderLogin(); $("chatbox").innerHTML = ""; $("modal").innerHTML = ""; const i = $("lg-code") || $("lg-email"); if (i && !U.modal) i.focus(); return; }
+  if (!isStaff() && STAFF_TABS.includes(U.tab)) U.tab = "apply";
+  $("main").innerHTML = { board: renderBoard, apply: renderApply, mine: renderMine, ledger: renderLedger, rules: renderRules, items: renderItems }[U.tab]();
+  renderChat(); renderModal();
+}
+
+/* ===== 모달 ===== */
+function renderModal() {
+  const m = U.modal; if (!m) { $("modal").innerHTML = ""; return; }
+  const l = m.id && S.loans.find(x => x.id === m.id); let t = "", b = "", ok = "";
+  if (m.type === "reject") { t = "거절 · " + l.id; ok = "거절"; b = '<label class="f">거절 이유<select id="m-reason"><option>승인 단체 아님</option><option>수량 부족</option><option>대여 제한 중인 단체</option><option>기타(위원에게 문의)</option></select></label><p class="note">이유는 신청한 사람의 내 대여 화면에 보이고, 빼 두었던 개수는 되돌아갑니다.</p>'; }
+  if (m.type === "out") { t = "내어 줌 · " + l.id; ok = "내어 줌"; b = "<p><b>" + esc(l.org) + " · " + esc(l.name) + "</b><br>" + esc(itemsText(l)) + '</p><label><input type="checkbox" id="m-photo"> 사진을 찍어 이 건에 붙임(비싼 물품 · 시연용 표시)</label><p class="note">누른 시각이 내어 준 시간으로 적힙니다.</p>'; }
+  if (m.type === "return") { const i = lateInfo(l, S.now); t = "반납 확인 · " + l.id; ok = "반납 확인"; b = "<p><b>" + esc(l.org) + " · " + esc(l.name) + "</b><br>" + esc(itemsText(l)) + "</p><b>물품 상태</b>" + '<div class="radio"><label><input type="radio" name="cond" value="정상" checked> 정상</label><label><input type="radio" name="cond" value="이상 있음"> 이상 있음</label></div><label class="f">메모(이상이 있을 때)<input id="m-memo"></label>' +
+    '<div style="margin:6px 0 10px"><b>이상이 있으면 수리 중으로 빼기</b>(물품마다 1개)<br>' + l.items.map(x => { const it = ITEM[x.name]; return it && it.qty != null ? '<label style="display:block;font-size:13px;margin-top:4px"><input type="checkbox" class="m-fix" value="' + esc(x.name) + '"' + (it.repair >= it.qty ? " disabled" : "") + "> " + esc(x.name) + " 1개를 수리 중으로" + (it.repair ? ' <span class="note">(지금 수리 중 ' + it.repair + "개)</span>" : "") + "</label>" : ""; }).join("") + '</div><label><input type="checkbox" id="m-photo"> 사진을 붙임(시연용 표시)</label>' +
+    '<p class="note">반납 기한 ' + mdhm(l.due) + " → " + (i.days ? "연체 " + i.days + "일, 연체료 " + i.fee.toLocaleString() + "원으로 적힙니다." : "연체 없음.") + "</p>"; }
+  if (m.type === "dm") { const d = m.data, opts = h => timeOpts().map(x => '<option value="' + x + '"' + (x == h ? " selected" : "") + ">" + x + ":00</option>").join(""); t = "DM 신청 정리 결과"; ok = "저장";
+    b = (m.dups && m.dups.length ? '<div class="dupbox"><b>장부에 겹치는 건이 있어요.</b> 같은 단체 또는 연락처로 기간이 겹칩니다.<ul>' + m.dups.map(id => { const x = S.loans.find(y => y.id === id); return "<li><b>" + x.id + "</b> " + x.status + " · " + esc(itemsText(x)) + " · " + mdhm(x.pickup) + "</li>"; }).join("") + "</ul>같은 신청이면 [닫기], 다른 행사면 아래 버튼을 한 번 더 누르세요.</div>" : "") + (m.viol && m.viol.length ? '<div class="viol"><b>저장할 수 없어요.</b><ul>' + m.viol.map(v => "<li>" + esc(v) + "</li>").join("") + "</ul></div>" : "") + (d.check.length ? '<div class="viol"><b>확인 필요</b>: ' + d.check.map(esc).join(", ") + "</div>" : "") +
+    '<div class="row2"><label class="f">이름<input id="d-name" value="' + esc(d.name) + '"></label><label class="f">연락처<input id="d-phone" value="' + esc(d.phone) + '"></label></div><label class="f">단체명<input id="d-org" value="' + esc(d.org) + '"></label><label class="f">물품(한 줄에 하나, "이름 개수")<textarea id="d-items" rows="4">' + esc(d.items.map(i => i.name + " " + i.qty).join("\n")) + "</textarea></label>" +
+    '<div class="row2"><label class="f">받을 날<input type="date" id="d-pd" value="' + d.pd + '"></label><label class="f">받을 시간<select id="d-ph">' + opts(d.ph) + '</select></label></div><div class="row2"><label class="f">반납할 날<input type="date" id="d-rd" value="' + d.rd + '"></label><label class="f">반납 시간<select id="d-rh">' + opts(d.rh) + "</select></label></div>"; }
+  if (m.type === "cancel") { t = (m.by === "me" ? "신청 취소 · " : "취소 · ") + l.id; ok = "취소 처리"; b = "<p><b>" + esc(l.org) + " · " + esc(l.name) + "</b> " + badge(l.status) + "<br>" + esc(itemsText(l)) + "<br>" + mdhm(l.pickup) + " ~ " + mdhm(l.due) + "</p>" +
+    (m.by === "me" ? "<p>이 신청을 취소합니다.</p>" : '<label class="f">취소 이유<select id="m-creason"><option>받을 시간에 오지 않음</option><option>신청자가 취소 요청</option><option>기타(위원에게 문의)</option></select></label>') +
+    '<p class="note">' + (l.status === "대기" ? "대기 순서에서 빠집니다." : "빼 두었던 개수가 되돌아가고, 대기 중인 다음 신청이 있으면 순서대로 올라갑니다.") + (m.by === "me" ? "" : " 이유는 신청한 사람의 내 대여 화면에 보입니다.") + "</p>"; }
+  if (m.type === "item-edit") { const it = ITEM[m.name], many = it.qty == null; t = "물품 수정 · " + esc(it.name); ok = "저장";
+    b = '<label class="f">이름<input id="e-name" value="' + esc(it.name) + '"></label><label class="f">분류<select id="e-cat">' + CATS.slice(1).map(x => '<option value="' + x + '"' + (x === it.cat ? " selected" : "") + ">" + x + "</option>").join("") + '</select></label>' +
+      '<div class="row2"><label class="f">전체 개수<input type="number" min="1" id="e-qty" value="' + (many ? 1 : it.qty) + '"' + (many ? " disabled" : "") + '></label><label class="f">수리 중 개수<input type="number" min="0" id="e-rep" value="' + (it.repair || 0) + '"' + (many ? " disabled" : "") + '></label></div>' +
+      '<label style="display:block;font-size:13px;margin-bottom:10px"><input type="checkbox" id="e-many"' + (many ? " checked" : "") + '> 다수(수량 관리 안 함)</label><label class="f">수리 메모(고장 내용·수리 예정)<input id="e-memo" value="' + esc(it.repairMemo) + '"></label>' + (m.err ? '<div class="viol"><ul><li>' + esc(m.err) + "</li></ul></div>" : ""); }
+  if (m.type === "item-del") { const it = ITEM[m.name]; t = "물품 삭제"; ok = "삭제"; b = "<p><b>" + esc(it.name) + "</b>(" + it.cat + ", " + (it.qty == null ? "다수" : it.qty + "개") + ")를 목록에서 지웁니다.</p>" + '<p class="note">지난 대여 기록의 물품 이름은 그대로 남습니다.</p>'; }
+  $("modal").innerHTML = '<div class="ov"><div class="modal"><h3>' + t + '</h3><div class="body">' + b + '</div><div class="foot"><button class="btn gray" data-act="m-close">닫기</button><button class="btn" data-act="m-ok">' + ok + "</button></div></div></div>";
+}
+function modalOk() {
+  const m = U.modal, l = m.id && S.loans.find(x => x.id === m.id);
+  if (m.type === "reject") { l.status = "거절"; l.reason = $("m-reason").value; toast(l.id + " 거절 처리. 빼 둔 개수를 되돌렸습니다."); }
+  if (m.type === "out") { l.status = "대여 중"; l.outAt = S.now; l.photoOut = $("m-photo").checked; toast(l.id + " 내어 줌 " + hm(S.now) + " 기록"); }
+  if (m.type === "return") { const i = lateInfo(l, S.now); l.status = "반납 완료"; l.returnedAt = S.now; l.cond = document.querySelector("input[name=cond]:checked").value; l.memo = $("m-memo").value; l.photoIn = $("m-photo").checked; l.lateDays = i.days; l.lateFee = i.fee;
+    const fixed = []; document.querySelectorAll(".m-fix:checked").forEach(c => { const it = ITEM[c.value]; if (it && it.qty != null && it.repair < it.qty) { it.repair++; it.repairMemo = (l.memo ? l.memo + " · " : "") + l.id + " 반납 때 이상"; fixed.push(it.name); } });
+    if (fixed.length) l.cond = "이상 있음";
+    toast(l.id + " 반납 " + hm(S.now) + " 기록" + (i.days ? " · 연체 " + i.days + "일 " + i.fee.toLocaleString() + "원" : "") + (fixed.length ? " · 수리 중으로 뺌: " + fixed.join(", ") : "")); }
+  if (m.type === "item-edit") {
+    const it = ITEM[m.name], name = $("e-name").value.trim(), many = $("e-many").checked, qty = many ? null : Math.max(1, +$("e-qty").value || 1), rep = many ? 0 : Math.min(qty, Math.max(0, +$("e-rep").value || 0));
+    if (!name) { m.err = "이름을 적어 주세요."; renderModal(); return; }
+    if (name !== it.name && ITEM[name]) { m.err = "'" + name + "' 물품이 이미 있어요."; renderModal(); return; }
+    if (name !== it.name) S.loans.forEach(l2 => l2.items.forEach(x => { if (x.name === it.name) x.name = name; }));
+    Object.assign(it, { name, cat: $("e-cat").value, qty, repair: rep, repairMemo: $("e-memo").value.trim() }); syncItems(); toast(name + " 수정 저장" + (qty != null && usedOn(name, d0(S.now)) > usable(it) ? " · 주의: 오늘 나가 있거나 예약된 개수가 빌려 줄 수 있는 개수보다 많아요." : ""));
+  }
+  if (m.type === "cancel") { l.status = "취소"; l.reason = m.by === "me" ? "신청자가 취소" : $("m-creason").value; l.cancelledAt = S.now; if (U.editId === l.id) { U.editId = null; U.cart = {}; U.form = {}; } toast(l.id + " 취소 처리." + (m.by === "me" ? "" : " 빼 둔 개수를 되돌렸습니다.")); }
+  if (m.type === "item-del") { const it = ITEM[m.name]; S.items.splice(S.items.indexOf(it), 1); syncItems(); delete U.cart[it.name]; toast(it.name + " 삭제"); }
+  if (m.type === "dm") {
+    const items = $("d-items").value.split("\n").map(s => s.trim()).filter(Boolean).map(s => { const k = s.match(/^(.*?)\s*(\d+)\s*개?$/); return k ? { name: k[1].trim(), qty: +k[2] } : { name: s, qty: 1 }; });
+    const a = { name: $("d-name").value.trim(), org: $("d-org").value.trim(), phone: $("d-phone").value.trim(), items, pickup: $("d-pd").value ? fromYmd($("d-pd").value, +$("d-ph").value) : 0, due: $("d-rd").value ? fromYmd($("d-rd").value, +$("d-rh").value) : 0 };
+    Object.assign(m.data, { name: a.name, org: a.org, phone: a.phone, items, pd: $("d-pd").value, rd: $("d-rd").value, ph: +$("d-ph").value, rh: +$("d-rh").value, check: [] });
+    const v = checkRules(a); if (v.length) { m.viol = v; renderModal(); return; }
+    m.viol = []; if (!m.dupOk) { const dd = findDups(a); if (dd.length) { m.dups = dd.map(x => x.id); m.dupOk = true; renderModal(); return; } }
+    const n = createLoan(a, "DM"); toast(n.id + " 장부에 저장(DM 옮김)");
+  }
+  const pm = promoteWaitlist(); if (pm) toast($("toast").textContent + pm);
+  U.modal = null; save(); render();
+}
+
+/* ===== DM 정리 (시연용 간이 정리, 실제로는 AI 단계 C2) ===== */
+const DM_SAMPLE = () => { const p = officeShift(S.now, 2), r = officeShift(p, 1); const f = t => (new Date(t).getMonth() + 1) + "/" + new Date(t).getDate();
+  return "안녕하세요! 물품 대여 신청합니다\n대여자: 오가상\n단체명: 도시공학과 학생회\n전화번호: 010-0000-0007\n물품: 듀라테이블(소) 3개, 접이식 의자 5개, 블루투스 스피커 1개\n대여 시간: " + f(p) + " 11시\n반납 시간: " + f(r) + " 11시"; };
+function parseWhen(s) {
+  if (!s) return null; const d = s.match(/(\d{1,2})\s*[\/월.]\s*(\d{1,2})/), h = s.match(/(\d{1,2})\s*(?:시|:)/); if (!d) return null;
+  const now = new Date(S.now); let y = now.getFullYear(); if (+d[1] < now.getMonth() + 1 - 6) y++;
+  return { ymd: y + "-" + p2(+d[1]) + "-" + p2(+d[2]), h: h ? +h[1] : null };
+}
+function parseDM(text) {
+  const get = re => { const m = text.match(re); return m ? m[1].trim() : ""; }, check = [];
+  const d = { name: get(/(?:대여자|이름|신청자)\s*[:：]\s*(.+)/), org: get(/(?:단체명|단체|소속)\s*[:：]\s*(.+)/), phone: get(/(?:전화번호|연락처|번호)\s*[:：]\s*(.+)/), items: [], check };
+  const raw = get(/물품[^:：\n]*[:：]\s*(.+)/);
+  raw.split(/[,、]/).map(s => s.trim()).filter(Boolean).forEach(s => { const k = s.match(/^(.*?)\s*(\d+)\s*개?$/); const nm = (k ? k[1] : s).trim(), q = k ? +k[2] : 1;
+    const hit = ITEMS.find(i => i.name.replace(/\s/g, "") === nm.replace(/\s/g, "")); if (!hit) check.push("물품 '" + nm + "'"); if (!k) check.push(nm + " 개수"); d.items.push({ name: hit ? hit.name : nm, qty: q }); });
+  const p = parseWhen(get(/(?:대여|받을|수령)\s*(?:시간|일시|날짜)\s*[:：]\s*(.+)/)), r = parseWhen(get(/반납\s*(?:시간|일시|날짜)\s*[:：]\s*(.+)/));
+  d.pd = p ? p.ymd : ""; d.ph = p && p.h ? p.h : 11; d.rd = r ? r.ymd : ""; d.rh = r && r.h ? r.h : 11;
+  if (!d.name) check.push("이름"); if (!d.org) check.push("단체명"); if (!d.phone) check.push("연락처"); if (!raw) check.push("물품"); if (!p) check.push("받을 시간"); else if (!p.h) check.push("받을 시각"); if (!r) check.push("반납 시간"); else if (!r.h) check.push("반납 시각");
+  return d;
+}
+
+/* ===== ④ 챗봇 (시연용 규칙 응답: 뜻 파악 → 규칙·장부에서 찾기 → 답 또는 위원 확인) ===== */
+function findItems(q) {
+  const z = q.replace(/\s/g, ""); let hit = ITEMS.filter(i => z.includes(i.name.replace(/\s/g, "")));
+  if (hit.length) return hit.filter(i => !hit.some(o => o !== i && o.name.includes(i.name)));
+  for (const k of ["마이크", "충전선", "테이블", "계산기", "키보드", "마우스", "프로젝터", "빔", "의자", "돗자리", "스피커", "공"]) if (z.includes(k)) { hit = ITEMS.filter(i => i.name.includes(k) && !/연결선|마이크로/.test(i.name)); if (hit.length) return hit.slice(0, 6); }
+  return [];
+}
+function findDate(q) {
+  const t = d0(S.now); let m;
+  if (/모레/.test(q)) return addDays(t, 2); if (/내일/.test(q)) return addDays(t, 1); if (/오늘/.test(q)) return t;
+  if ((m = q.match(/(\d{1,2})\s*[\/월]\s*(\d{1,2})/))) { const d = new Date(S.now); let x = new Date(d.getFullYear(), +m[1] - 1, +m[2]).getTime(); if (x < t) x = new Date(d.getFullYear() + 1, +m[1] - 1, +m[2]).getTime(); return x; }
+  if ((m = q.match(/([월화수목금토일])요일/))) { const w = WD.indexOf(m[1]); let x = addDays(t, 1); while (new Date(x).getDay() !== w) x = addDays(x, 1); if (/다음\s*주/.test(q) && x - t < 7 * 864e5) x = addDays(x, 7); return x; }
+  return null;
+}
+function botAnswer(q) {
+  const R = S.rules, items = findItems(q), date = findDate(q);
+  const human = () => { const id = "Q-" + p2(S.qseq++), dl = at(officeShift(S.now, 1), R.deadlineHour); S.inquiries.push({ id, email: (me() || {}).email || "", q, askedAt: S.now, deadline: dl, answer: "", answeredAt: 0 }); save();
+    return { t: "이 질문은 위원 확인이 필요해요. 위원에게 전달했고, " + md(dl) + " " + hm(dl) + "까지 답을 남겨 드릴게요.\n문의 번호 " + id + " · '내 대여' 화면의 내 문의에서 확인할 수 있어요.", src: "규칙·장부에 근거 없음 → 위원 확인", h: 1 }; };
+  if (/고장|파손|망가|부러|부서|분실|잃어|깨졌/.test(q)) return human();
+  if (items.length && date != null && !/반납|연체/.test(q)) {
+    const lines = items.slice(0, 4).map(i => { const n = avail(i.name, date, date); if (n == null) return i.name + eun(i.name) + " 넉넉히 있어요.";
+      if (n > 0) return i.name + eun(i.name) + " " + md(date) + "에 " + n + "개 남아 있어요(빌려 줄 수 있는 " + usable(i) + "개" + (i.repair ? ", 수리 중 " + i.repair + "개 제외" : "") + ").";
+      if (usable(i) === 0) return i.name + eun(i.name) + " 지금 전부 수리 중이라 빌릴 수 없어요. 위원에게 물어보시면 수리 일정을 알려 드릴 수 있어요.";
+      let x = date; for (let k = 0; k < 40; k++) { x = officeShift(x, 1); if (avail(i.name, x, x) > 0) break; }
+      return i.name + "(" + usable(i) + "개)는 " + md(date) + "에 예약이 차서 어려워요. " + md(x) + "부터 빌릴 수 있어요. 그날이 꼭 필요하면 대기 신청을 할 수 있어요."; });
+    let tail = ""; if (!isWk(date)) tail = "\n다만 받기·반납은 " + hoursText() + "에만 할 수 있어요."; else if (d0(date) - d0(S.now) < R.minDays * 864e5) tail = "\n다만 받을 날 " + R.minDays + "일 전까지 신청해야 해요.";
+    return { t: lines.join("\n") + tail, src: "본 곳: 장부(" + md(date) + " 예약)" };
+  }
+  if (/당일|오늘\s*신청|오늘.*받|바로\s*빌|지금\s*빌/.test(q)) return { t: R.minDays > 0 ? "당일 예약은 안 돼요. 받을 날 " + R.minDays + "일 전까지 신청해 주세요." : "당일에도 신청할 수 있어요. 상주 시간(" + hoursText() + ")에 받으러 오세요.", src: "본 곳: 규칙(신청 기간)" };
+  if (/연체|늦게|늦으면|연체료/.test(q)) return { t: "늦게 반납하면 물품별로 하루 " + R.fee.toLocaleString() + "원의 연체료가 붙어요. 주말은 빼고 계산해요.", src: "본 곳: 규칙(연체료 · 가상 값)" };
+  if (/반납|받으러|수령|상주/.test(q) && /토요일|일요일|주말|언제|시간|몇\s*시|돼|되/.test(q)) return { t: "받기와 반납은 " + hoursText() + "에만 할 수 있어요.", src: "본 곳: 규칙(상주 시간)" };
+  if (/개인|누가|단체만|자격|아무나/.test(q)) return { t: "예약은 교내 단체(학교에서 승인된 단체)만 할 수 있어요.", src: "본 곳: 규칙(대상)" };
+  if (/언제부터|며칠\s*전|신청\s*기간|미리/.test(q)) return { t: "받을 날 " + R.maxDays + "일 전부터 " + R.minDays + "일 전까지 신청할 수 있어요.", src: "본 곳: 규칙(신청 기간)" };
+  if (/어디|위치|장소|복실/.test(q)) return { t: "복실은 학생회관 지하 1층 B117이에요.", src: "본 곳: 규칙(장소)" };
+  if (items.length) return { t: items.slice(0, 6).map(i => i.name + " " + (i.qty == null ? "다수" : usable(i) + "개" + (i.repair ? "(수리 중 " + i.repair + "개 제외)" : ""))).join(", ") + "가 있어요." + (/몇|있|개수|수량/.test(q) ? "" : "\n빌릴 날짜를 알려 주시면 그날 남은 개수를 알려 드릴게요."), src: "본 곳: 물품 목록" };
+  return human();
+}
+function renderChat() {
+  if (!U.chatOpen) { $("chatbox").innerHTML = '<button class="fab" data-act="chat-open">대여 규칙 챗봇</button>'; return; }
+  const sug = ["금요일에 빔프로젝터 빌릴 수 있어?", "마이크 몇 개 있어?", "오늘 신청해서 오늘 받을 수 있어?", "늦게 반납하면 어떻게 돼?", "토요일에 반납해도 돼?", "학교 밖 행사에 가져가도 돼?"];
+  $("chatbox").innerHTML = '<div class="chat"><header>대여 규칙 챗봇<small>시연용 응답</small><button data-act="chat-close">×</button></header><div class="msgs" id="msgs">' +
+    '<div class="m b">안녕하세요. 대여 규칙과 물품이 남아 있는지 물어보세요. 규칙과 장부에서 찾지 못하면 위원에게 넘겨 드려요.</div>' +
+    U.chat.map(m => '<div class="m ' + m.w + '">' + esc(m.t) + (m.src ? '<span class="src' + (m.h ? " h" : "") + '">' + esc(m.src) + "</span>" : "") + "</div>").join("") +
+    '</div><div class="sugg">' + sug.map(s => '<button data-act="ask" data-q="' + esc(s) + '">' + esc(s) + "</button>").join("") + '</div><form id="chatform"><input id="chatin" placeholder="궁금한 것을 적어 주세요" autocomplete="off"><button>보내기</button></form></div>';
+  const m = $("msgs"); m.scrollTop = m.scrollHeight;
+}
+function ask(q) { q = q.trim(); if (!q) return; U.chat.push({ w: "u", t: q }); const a = botAnswer(q); U.chat.push({ w: "b", t: a.t, src: a.src, h: a.h }); render(); }
+
+/* ===== 이벤트 ===== */
+function keepForm() { ["name", "org", "phone"].forEach(k => { const e = $("f-" + k); if (e) U.form[k] = e.value; }); }
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b) return; const a = b.dataset.act, id = b.dataset.id, l = id && S.loans.find(x => x.id === id);
+  keepForm();
+  if (a === "lg-fill") { U.authEmail = b.dataset.e; U.authErr = ""; }
+  else if (a === "lg-send") { const e = ($("lg-email").value || "").trim().toLowerCase(); U.authEmail = e;
+    if (!emailOk(e)) U.authErr = "@" + S.rules.mailDomain + " 학교 메일만 인증할 수 있어요."; else { sendCode(e); toast(e + "로 인증 코드를 보냈습니다(시연: 오른쪽 메일함)."); } }
+  else if (a === "lg-resend") { const w = Math.ceil((U.auth.sentAt + RESEND_SEC * 1e3 - Date.now()) / 1e3); if (w > 0) { U.authErr = w + "초 뒤에 다시 받을 수 있어요."; } else { sendCode(U.auth.email); toast("새 코드를 보냈습니다. 앞의 코드는 더 이상 쓸 수 없어요."); } }
+  else if (a === "lg-back") { U.auth = null; U.authErr = ""; }
+  else if (a === "lg-usecode") { const i = $("lg-code"); if (i) i.value = U.auth.code; return; }
+  else if (a === "lg-verify") { const A = U.auth, c = ($("lg-code").value || "").trim();
+    if (!A.code || Date.now() - A.sentAt > CODE_MIN * 6e4) { A.code = ""; U.authErr = "코드가 만료됐어요. [코드 다시 받기]를 눌러 주세요."; }
+    else if (c !== A.code) { A.tries++; if (A.tries >= MAX_TRY) { A.code = ""; U.authErr = MAX_TRY + "번 틀려서 코드를 지웠어요. [코드 다시 받기]를 눌러 주세요."; } else U.authErr = "코드가 맞지 않아요. 남은 기회 " + (MAX_TRY - A.tries) + "번."; }
+    else { localStorage.setItem(AKEY, JSON.stringify({ email: A.email, at: Date.now() })); U.auth = null; U.authErr = ""; U.tab = isStaff() ? "board" : "apply"; U.sel = null; toast(A.email + " 로그인 · " + (isStaff() ? "위원" : "빌리는 사람") + " 화면"); } }
+  else if (a === "logout") { localStorage.removeItem(AKEY); Object.assign(U, { auth: null, authErr: "", authEmail: "", cart: {}, form: {}, viol: [], dups: [], editId: null, sel: null, chat: [], chatOpen: false, modal: null }); toast("로그아웃했습니다."); }
+  else if (a === "tab") { U.tab = b.dataset.tab; U.viol = []; U.dups = []; }
+  else if (a === "t") { S.now += +b.dataset.h * 36e5; const pm = promoteWaitlist(); save(); if (pm) toast("시연 시각을 옮겼습니다" + pm); }
+  else if (a === "reset") { localStorage.removeItem(KEY); seed(); Object.assign(U, { filter: "all", cart: {}, form: {}, viol: [], sel: null, chat: [], modal: null, editId: null, dups: [], wantWait: false }); toast("가상 데이터를 처음 상태로 되돌렸습니다."); }
+  else if (a === "filter") { U.filter = b.dataset.f; if (U.filter === "q") { render(); const c = $("qcard"); if (c) c.scrollIntoView({ behavior: "smooth", block: "center" }); return; } }
+  else if (a === "confirm") { l.status = "확정"; save(); toast(l.id + " 확정. 신청한 사람의 내 대여 화면이 '확정'으로 바뀝니다."); }
+  else if (a === "m-reject") U.modal = { type: "reject", id };
+  else if (a === "m-cancel") U.modal = { type: "cancel", id, by: "staff" };
+  else if (a === "mine-cancel") U.modal = { type: "cancel", id, by: "me" };
+  else if (a === "mine-edit" || a === "dup-merge") {   // 기존 건을 신청 화면에 불러와 고침(합치기면 지금 담은 물품을 더함)
+    const cart = {}; l.items.forEach(i => cart[i.name] = (cart[i.name] || 0) + i.qty);
+    if (a === "dup-merge") Object.entries(U.cart).forEach(([n, q]) => cart[n] = (cart[n] || 0) + q);
+    const k = a === "dup-merge" ? U.form : {};
+    U.editId = l.id; U.cart = cart; U.viol = []; U.dups = [];
+    U.form = { name: k.name || l.name, org: k.org || l.org, phone: k.phone || l.phone, pd: ymd(l.pickup), ph: new Date(l.pickup).getHours(), rd: ymd(l.due), rh: new Date(l.due).getHours() };
+    U.tab = "apply"; toast(l.id + (a === "dup-merge" ? "에 지금 담은 물품을 합쳤습니다. 날짜·개수를 확인하고 저장하세요." : "을 고치는 중입니다. 물품·날짜를 바꾸고 저장하세요."));
+  }
+  else if (a === "edit-cancel") { U.editId = null; U.cart = {}; U.form = {}; U.viol = []; U.dups = []; }
+  else if (a === "m-out") U.modal = { type: "out", id };
+  else if (a === "m-return") U.modal = { type: "return", id };
+  else if (a === "m-close") U.modal = null;
+  else if (a === "m-ok") { modalOk(); return; }
+  else if (a === "copy") {
+    const t = l.status === "대기" ? "[빌림톡] " + l.org + " " + l.name + "님, 신청(" + l.id + ")은 남은 개수가 모자라 대기 " + waitNo(l) + "번째입니다. 자리가 나면 순서대로 올려 드리고, " + mdhm(l.pickup) + "까지 자리가 나지 않으면 자동으로 취소됩니다." :
+      l.status === "신청됨" ? "[빌림톡] " + l.org + " " + l.name + "님, 신청(" + l.id + ")을 확인 중입니다. " + mdhm(l.deadline) + "까지 확정 여부를 알려 드릴게요." :
+      l.status === "확정" ? "[빌림톡] " + l.org + " " + l.name + "님, 신청(" + l.id + ")이 확정됐습니다. " + mdhm(l.pickup) + "에 복실(학생회관 지하 1층 B117)로 와 주세요. 물품: " + itemsText(l) :
+      isOverdue(l) ? "[빌림톡] " + l.org + " " + l.name + "님, 대여(" + l.id + ")의 반납 기한(" + mdhm(l.due) + ")이 지났습니다. 상주 시간(" + hoursText() + ")에 반납해 주세요." :
+      "[빌림톡] " + l.org + " " + l.name + "님, 대여(" + l.id + ") 반납 기한은 " + mdhm(l.due) + "입니다. 상주 시간(" + hoursText() + ")에 반납해 주세요.";
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("안내 문구를 복사했습니다: " + t), () => toast("복사할 문구: " + t)); return;
+  }
+  else if (a === "answer") { const q = S.inquiries.find(x => x.id === id), ta = document.querySelector('textarea[data-q="' + id + '"]'); if (!ta.value.trim()) { toast("답을 적어 주세요."); return; } q.answer = ta.value.trim(); q.answeredAt = S.now; save(); toast(id + " 답을 저장했습니다. 질문한 사람의 내 문의에 보입니다."); }
+  else if (a === "dm-sample") { $("dm").value = DM_SAMPLE(); return; }
+  else if (a === "dm-parse") { const t = $("dm").value.trim(); if (!t) { toast("DM 글을 붙여 넣어 주세요."); return; } U.modal = { type: "dm", data: parseDM(t) }; }
+  else if (a === "cat") U.cat = b.dataset.c;
+  else if (a === "i-cat") U.icat = b.dataset.c;
+  else if (a === "i-rep") { const it = ITEM[b.dataset.n], d = +b.dataset.d; if (!it || it.qty == null) return; it.repair = Math.min(it.qty, Math.max(0, (it.repair || 0) + d)); if (!it.repair) it.repairMemo = ""; else if (d > 0 && !it.repairMemo) it.repairMemo = md(S.now) + " 위원이 수리 중으로 뺌"; const pm = promoteWaitlist(); save(); toast(it.name + (d > 0 ? " 1개를 수리 중으로 뺐습니다" : " 1개 수리 끝") + " · 수리 중 " + it.repair + "개, 빌려 줄 수 있는 " + usable(it) + "개" + pm); }
+  else if (a === "i-edit") U.modal = { type: "item-edit", name: b.dataset.n };
+  else if (a === "i-del") { const it = ITEM[b.dataset.n], used = S.loans.filter(l2 => OPEN.includes(l2.status) && l2.items.some(x => x.name === it.name)); if (used.length) { toast("진행 중인 대여(" + used.map(x => x.id).join(", ") + ")에 들어 있어 삭제할 수 없어요. 반납 뒤에 지우거나, 개수를 고치세요."); return; } U.modal = { type: "item-del", name: it.name }; }
+  else if (a === "i-add") {
+    const name = $("i-name").value.trim(), many = $("i-many").checked, qty = many ? null : Math.max(1, +$("i-qty").value || 1), cat = $("i-cat").value;
+    U.iform = { name, many, qty: $("i-qty").value, cat };
+    if (!name) { toast("물품 이름을 적어 주세요."); return; }
+    if (ITEM[name]) { toast("'" + name + "' 물품이 이미 있어요. 개수를 바꾸려면 [수정]을 누르세요."); return; }
+    S.items.push({ cat, name, qty, repair: 0, repairMemo: "" }); syncItems(); U.iform = { cat }; save(); toast(name + " 추가 · " + cat + ", " + (many ? "다수" : qty + "개"));
+  }
+  else if (a === "cart") { const n = b.dataset.n, v = (U.cart[n] || 0) + +b.dataset.d; if (v <= 0) delete U.cart[n]; else U.cart[n] = v; }
+  else if (a === "submit" || a === "submit-wait" || a === "submit-new") doSubmit(a === "submit-wait" || (a === "submit-new" && U.wantWait), a === "submit-new");
+  else if (a === "ledger") U.ledger = b.dataset.l;
+  else if (a === "save-rules") { const R = S.rules; R.minDays = Math.max(0, +$("r-min").value || 0); R.maxDays = Math.max(1, +$("r-max").value || 30); R.deadlineHour = Math.min(18, Math.max(9, +$("r-dl").value || 12)); R.fee = Math.max(0, +$("r-fee").value || 0); R.autoOn = $("r-auto").value === "1"; R.orgs = $("r-orgs").value.split("\n").map(s => s.trim()).filter(Boolean);
+    const dom = $("r-dom").value.trim().toLowerCase().replace(/^@/, ""), st = $("r-staff").value.split("\n").map(s => s.trim().toLowerCase()).filter(Boolean);
+    if (!dom || !st.length) { toast("메일 도메인과 위원 메일을 한 개 이상 적어 주세요."); return; }
+    if (!st.includes(me().email)) { toast("지금 로그인한 메일(" + me().email + ")이 위원 명단에서 빠지면 위원 화면을 잃습니다. 명단에 남겨 주세요."); return; }
+    R.mailDomain = dom; R.staff = st; R.loginDays = Math.max(1, +$("r-days").value || 30); save(); toast("규칙을 저장했습니다. 이후 신청·계산·챗봇 답에 반영됩니다."); }
+  else if (a === "chat-open") U.chatOpen = true;
+  else if (a === "chat-close") U.chatOpen = false;
+  else if (a === "ask") { ask(b.dataset.q); return; }
+  render();
+});
+document.addEventListener("change", e => {
+  const t = e.target, f = U.form;
+  if (["pd", "rd", "ph", "rh"].includes(t.id)) { keepForm(); f[t.id] = t.id.endsWith("h") ? +t.value : t.value; if (t.id === "pd" && t.value) { if (!f.rd || f.rd <= f.pd) f.rd = ymd(officeShift(fromYmd(f.pd), 1)); } U.viol = []; render(); }
+  if (t.id === "sel") { U.sel = t.value; render(); }
+});
+document.addEventListener("input", e => { if (e.target.id === "search") { U.search = e.target.value; $("items").innerHTML = itemListHtml(); } if (e.target.id === "isearch") { U.isearch = e.target.value; const v = e.target.value; render(); const i = $("isearch"); if (i) { i.focus(); i.setSelectionRange(v.length, v.length); } } });
+document.addEventListener("change", e => { if (e.target.id === "i-many") { U.iform = { name: $("i-name").value, many: e.target.checked, qty: $("i-qty").value, cat: $("i-cat").value }; render(); } if (e.target.id === "e-many" && U.modal) { const on = e.target.checked; ["e-qty", "e-rep"].forEach(k => $(k).disabled = on); } });
+document.addEventListener("keydown", e => { if (e.target.id === "isearch" && e.key === "Enter") e.preventDefault();
+  if (e.key === "Enter" && (e.target.id === "lg-email" || e.target.id === "lg-code")) { e.preventDefault(); const k = document.querySelector('[data-act="' + (e.target.id === "lg-email" ? "lg-send" : "lg-verify") + '"]'); if (k) k.click(); } });
+document.addEventListener("submit", e => { if (e.target.id === "chatform") { e.preventDefault(); ask($("chatin").value); const i = $("chatin"); if (i) i.focus(); } });
+
+load(); render();
+</script>
+</body>
+</html>
