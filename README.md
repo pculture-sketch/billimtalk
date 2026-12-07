@@ -5,7 +5,7 @@ AI실무활용과 스마트비즈니스 기말 프로젝트 · 팀 빌림톡(문
 
 | 링크 | 주소 |
 |---|---|
-| 웹앱(배포본) | https://script.google.com/macros/s/AKfycbxeiv6GLFjNgmFqmrCATavwBIF3YiYVyjNuPsSZzqjfyHAsmCcIIfFsU2H13iC_t5SdSw/exec |
+| 웹앱(배포본) | https://script.google.com/macros/s/AKfycbz6vI-dH3D0gJ6EuA119WJZkLAl_9tyq--6-O--HwqJRFyYWMAx1JbBhrcV3w5yLAd8Nw/exec |
 | AI 사용 명세 · 대화 기록 | https://pculture-sketch.github.io/billimtalk-ai-usage/ |
 
 - 가입은 학교 메일(@uos.ac.kr) 인증으로만 됩니다. 규칙 값(연체료 등)과 예시 데이터는 **가상**입니다.
